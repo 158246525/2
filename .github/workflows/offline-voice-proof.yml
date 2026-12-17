@@ -1,0 +1,32 @@
+name: Bundled offline model proof
+on:
+  push:
+    branches: [offline-voice-proof]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: offline-voice-proof-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools emulator system-images;android-35;default;x86_64'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+      - name: Build isolated local inference proof
+        run: |
+          bash tools/voice_proof/prepare.sh "$RUNNER_TEMP/offline-voice-proof"
+          gradle --no-daemon -p "$RUNNER_TEMP/offline-voice-proof" assembleDebug
+      - name: Generate test utterances with network disabled
+        run: bash tools/voice_proof/emulator.sh "$RUNNER_TEMP/offline-voice-proof/app/build/outputs/apk/debug/app-debug.apk"
