@@ -1100,5 +1100,203 @@
     "chinese": "**虽然** 她累了，可以简写为 although tired，省略主语和 be 动词。",
     "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
     "url": "https://dictionary.cambridge.org/grammar/british-grammar/although-and-though"
+  },
+  {
+    "id": "half-m-diameter",
+    "wordId": "half",
+    "category": "新知",
+    "english": "Mars is about **half** as wide as Earth, yet has almost as much surface area as Earth's dry land.",
+    "chinese": "火星的直径约为地球的**一半**，但它的表面积几乎和地球所有陆地加起来一样大。",
+    "source": "NASA Science · Mars Facts（据原文改写）",
+    "url": "https://science.nasa.gov/mars/facts/"
+  },
+  {
+    "id": "base-m-olympus",
+    "wordId": "base",
+    "category": "新知",
+    "english": "The **base** of Olympus Mons, a volcano on Mars, covers an area comparable to Arizona.",
+    "chinese": "火星上的奥林帕斯火山，**底部**覆盖的面积和美国亚利桑那州差不多。",
+    "source": "NASA Science · Mars Facts（据原文改写）",
+    "url": "https://science.nasa.gov/mars/facts/"
+  },
+  {
+    "id": "ancient-m-rivers",
+    "wordId": "ancient",
+    "category": "新知",
+    "english": "Mars still has traces of **ancient** rivers, including dried-out valleys and deltas.",
+    "chinese": "火星上还留有**古老**河流的痕迹，包括干涸的河谷和三角洲。",
+    "source": "NASA Science · Mars Facts（据原文改写）",
+    "url": "https://science.nasa.gov/mars/facts/"
+  },
+  {
+    "id": "evidence-m-water",
+    "wordId": "evidence",
+    "category": "新知",
+    "english": "Minerals that could only form in liquid water are **evidence** of a wetter past on Mars.",
+    "chinese": "只能在液态水中形成的矿物，是火星过去更加湿润的**证据**。",
+    "source": "NASA Science · Mars Facts（据原文改写）",
+    "url": "https://science.nasa.gov/mars/facts/"
+  },
+  {
+    "id": "global-m-magnetism",
+    "wordId": "global",
+    "category": "新知",
+    "english": "Mars no longer has a **global** magnetic field, but some rocks in its southern hemisphere retain traces of an old one.",
+    "chinese": "火星如今已没有覆盖**全球**的磁场，但南半球的一些岩石还保留着远古磁场的印记。",
+    "source": "NASA Science · Mars Facts（据原文改写）",
+    "url": "https://science.nasa.gov/mars/facts/"
+  },
+  {
+    "id": "pressure-v-sea-level",
+    "wordId": "pressure",
+    "category": "新知",
+    "english": "At the surface of Venus, the air **pressure** is about 93 times that at sea level on Earth.",
+    "chinese": "金星地表的**气压**大约是地球海平面气压的 93 倍。",
+    "source": "NASA Science · Venus Facts（据原文改写）",
+    "url": "https://science.nasa.gov/venus/venus-facts/"
+  },
+  {
+    "id": "year-v-rotation",
+    "wordId": "year",
+    "category": "新知",
+    "english": "A **year** on Venus is shorter than the time Venus takes to turn once on its axis.",
+    "chinese": "金星的**一年**比它自转一圈所需的时间还短。",
+    "source": "NASA Science · Venus Facts（据原文改写）",
+    "url": "https://science.nasa.gov/venus/venus-facts/"
+  },
+  {
+    "id": "appear-v-phases",
+    "wordId": "appear",
+    "category": "新知",
+    "english": "Through a telescope, Venus can **appear** as a crescent, much like the Moon.",
+    "chinese": "用望远镜观察，金星有时**呈现**出像月牙一样的形状。",
+    "source": "NASA Science · Venus Facts（据原文改写）",
+    "url": "https://science.nasa.gov/venus/venus-facts/"
+  },
+  {
+    "id": "ancient-v-name",
+    "wordId": "ancient",
+    "category": "新知",
+    "english": "Venus takes its name from an **ancient** Roman goddess of love and beauty.",
+    "chinese": "金星的英文名来自**古**罗马神话中掌管爱与美的女神。",
+    "source": "NASA Science · Venus Facts（据原文改写）",
+    "url": "https://science.nasa.gov/venus/venus-facts/"
+  },
+  {
+    "id": "effect-v-greenhouse",
+    "wordId": "effect",
+    "category": "新知",
+    "english": "A runaway greenhouse **effect** makes Venus hotter than Mercury, despite its greater distance from the Sun.",
+    "chinese": "失控的温室**效应**让离太阳更远的金星比水星还热。",
+    "source": "NASA Science · Venus Facts（据原文改写）",
+    "url": "https://science.nasa.gov/venus/venus-facts/"
+  },
+  {
+    "id": "average-s-density",
+    "wordId": "average",
+    "category": "新知",
+    "english": "Saturn is the only planet whose **average** density is below that of water.",
+    "chinese": "土星是唯一一颗**平均**密度比水还低的行星。",
+    "source": "NASA Science · Saturn Facts（据原文改写）",
+    "url": "https://science.nasa.gov/saturn/facts/"
+  },
+  {
+    "id": "alphabet-s-rings",
+    "wordId": "alphabet",
+    "category": "新知",
+    "english": "Saturn's rings were named with letters of the **alphabet** in discovery order, not by distance from the planet.",
+    "chinese": "土星环按发现的先后顺序用**字母表**里的字母命名，而不是按离土星的远近。",
+    "source": "NASA Science · Saturn Facts（据原文改写）",
+    "url": "https://science.nasa.gov/saturn/facts/"
+  },
+  {
+    "id": "stream-s-hexagon",
+    "wordId": "stream",
+    "category": "新知",
+    "english": "A fast **stream** of air around Saturn's north pole forms a hexagon wider than Earth.",
+    "chinese": "土星北极附近的一股高速**气流**形成了一个比地球还宽的六边形。",
+    "source": "NASA Science · Saturn Facts（据原文改写）",
+    "url": "https://science.nasa.gov/saturn/facts/"
+  },
+  {
+    "id": "few-s-particles",
+    "wordId": "few",
+    "category": "新知",
+    "english": "A **few** pieces in Saturn's rings are as big as mountains, but most are much smaller.",
+    "chinese": "土星环里有**少数**碎块像山一样大，不过绝大多数要小得多。",
+    "source": "NASA Science · Saturn Facts（据原文改写）",
+    "url": "https://science.nasa.gov/saturn/facts/"
+  },
+  {
+    "id": "generate-o-oxygen",
+    "wordId": "generate",
+    "category": "新知",
+    "english": "Tiny organisms drifting in the ocean **generate** roughly half of Earth's oxygen output.",
+    "chinese": "漂浮在海洋中的微小生物**产生**的氧气，约占地球产氧量的一半。",
+    "source": "NOAA · How much oxygen comes from the ocean?（据原文改写）",
+    "url": "https://oceanservice.noaa.gov/facts/ocean-oxygen.html"
+  },
+  {
+    "id": "percentage-o-variable",
+    "wordId": "percentage",
+    "category": "新知",
+    "english": "The **percentage** of Earth's oxygen production that comes from the ocean changes with seasons and other conditions.",
+    "chinese": "海洋产氧量占地球总产氧量的**百分比**会随季节等条件变化。",
+    "source": "NOAA · How much oxygen comes from the ocean?（据原文改写）",
+    "url": "https://oceanservice.noaa.gov/facts/ocean-oxygen.html"
+  },
+  {
+    "id": "affect-o-oxygen",
+    "wordId": "affect",
+    "category": "新知",
+    "english": "Even the tide can **affect** how much oxygen is dissolved in seawater at a particular spot.",
+    "chinese": "就连潮汐也会**影响**某处海水里的溶解氧含量。",
+    "source": "NOAA · How much oxygen comes from the ocean?（据原文改写）",
+    "url": "https://oceanservice.noaa.gov/facts/ocean-oxygen.html"
+  },
+  {
+    "id": "typewriter-t-qwerty",
+    "wordId": "typewriter",
+    "category": "新知",
+    "english": "An early Remington **typewriter** helped make the QWERTY layout familiar long before computers appeared.",
+    "chinese": "早在电脑出现之前，早期的雷明顿**打字机**就让人们逐渐熟悉了 QWERTY 布局。",
+    "source": "Library of Congress · Production on the Sholes and Glidden Type-Writer Began（据原文改写）",
+    "url": "https://guides.loc.gov/this-month-in-business-history/march/typewriter-production-began"
+  },
+  {
+    "id": "typewriter-u-upstrike",
+    "wordId": "typewriter",
+    "category": "新知",
+    "english": "On the Remington Standard No. 6 **typewriter**, the type bars struck upward to print.",
+    "chinese": "雷明顿标准 6 型**打字机**的字杆向上击打来印字。",
+    "source": "Smithsonian National Museum of American History · Remington Standard No. 6 Typewriter（据原文改写）",
+    "url": "https://americanhistory.si.edu/collections/object/nmah_850054"
+  },
+  {
+    "id": "successful-u-sholes",
+    "wordId": "successful",
+    "category": "新知",
+    "english": "The Sholes and Glidden machine was the first commercially **successful** typewriter.",
+    "chinese": "肖尔斯与格利登设计的机器是第一台在商业上获得**成功**的打字机。",
+    "source": "Smithsonian National Museum of American History · Remington Standard No. 6 Typewriter（据原文改写）",
+    "url": "https://americanhistory.si.edu/collections/object/nmah_850054"
+  },
+  {
+    "id": "shark-h-cartilage",
+    "wordId": "shark",
+    "category": "新知",
+    "english": "A **shark** has a skeleton made mostly of cartilage, not bone.",
+    "chinese": "**鲨鱼**的骨架主要由软骨构成，而不是硬骨。",
+    "source": "NOAA Fisheries · 12 Shark Facts That May Surprise You（据原文改写）",
+    "url": "https://www.fisheries.noaa.gov/feature-story/12-shark-facts-may-surprise-you"
+  },
+  {
+    "id": "shark-h-skin",
+    "wordId": "shark",
+    "category": "新知",
+    "english": "Run a hand the wrong way along **shark** skin and it feels like sandpaper because of tiny tooth-like scales.",
+    "chinese": "逆向摸**鲨鱼**的皮肤会觉得像砂纸，因为它身上布满了细小的齿状鳞片。",
+    "source": "NOAA Fisheries · 12 Shark Facts That May Surprise You（据原文改写）",
+    "url": "https://www.fisheries.noaa.gov/feature-story/12-shark-facts-may-surprise-you"
   }
 ]
