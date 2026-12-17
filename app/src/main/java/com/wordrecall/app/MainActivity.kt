@@ -276,8 +276,28 @@ private fun LearningApp(words: List<WordEntry>) {
                                 when (step?.kind) {
                                     StepKind.SPELLING -> Text(current.word.word.uppercase().toCharArray().joinToString(" · "), color = Color.White, fontSize = 19.sp)
                                     StepKind.MEANING -> Text(current.word.definitions.joinToString("；") { "${it.partOfSpeech} ${it.meaning}" }, color = Color.White, fontSize = 17.sp)
-                                    StepKind.EXAMPLE -> Text(current.word.examples.getOrNull(step?.exampleIndex ?: 0)?.english.orEmpty(), color = Color.White, fontSize = 15.sp)
-                                    StepKind.TRANSLATION -> Text(current.word.examples.getOrNull(step?.exampleIndex ?: 0)?.chinese.orEmpty(), color = Color.White, fontSize = 15.sp)
+                                    StepKind.EXAMPLE, StepKind.TRANSLATION -> {
+                                        val example = current.word.examples.getOrNull(step?.exampleIndex ?: 0)
+                                        Text(
+                                            (if (step?.kind == StepKind.EXAMPLE) example?.english else example?.chinese).orEmpty(),
+                                            color = Color.White,
+                                            fontSize = 15.sp,
+                                        )
+                                        example?.sourceUrl?.let { url ->
+                                            TextButton(onClick = {
+                                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                                            }, contentPadding = PaddingValues(0.dp)) {
+                                                Text(example.source, color = Muted, fontSize = 11.sp)
+                                            }
+                                            example.licenseUrl?.let { license ->
+                                                TextButton(onClick = {
+                                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(license))) }
+                                                }, contentPadding = PaddingValues(0.dp)) {
+                                                    Text("查看例句许可", color = Muted, fontSize = 11.sp)
+                                                }
+                                            }
+                                        }
+                                    }
                                     StepKind.RECALL -> Text("试着在心里回忆词义，几秒后继续播放。", color = Muted, fontSize = 14.sp)
                                     else -> Text(current.word.word, color = Color.White, fontSize = 22.sp)
                                 }

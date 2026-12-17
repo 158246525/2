@@ -13,7 +13,13 @@ data class WordEntry(
     val examples: List<Example>
 )
 data class Definition(val partOfSpeech: String, val meaning: String)
-data class Example(val english: String, val chinese: String, val source: String)
+data class Example(
+    val english: String,
+    val chinese: String,
+    val source: String,
+    val sourceUrl: String? = null,
+    val licenseUrl: String? = null,
+)
 
 object WordCatalog {
     fun parse(json: String): List<WordEntry> {
@@ -36,7 +42,11 @@ object WordCatalog {
                         val english = if (en != null) (0 until en.length()).joinToString("") { en.optString(it) } else e.optString("quoteEn")
                         val cnParts = e.optJSONArray("quoteCnParts")
                         val chinese = if (cnParts != null) (0 until cnParts.length()).joinToString("") { cnParts.getJSONObject(it).optString("txt") } else e.optString("quoteCn")
-                        if (english.isBlank()) null else Example(english, chinese, e.optString("quoteSource"))
+                        if (english.isBlank()) null else Example(
+                            english, chinese, e.optString("quoteSource"),
+                            e.optString("quoteSourceUrl").takeIf { it.matches(Regex("https://tatoeba[.]org/en/sentences/show/[0-9]+")) },
+                            e.optString("quoteLicenseUrl").takeIf { it == "https://creativecommons.org/licenses/by/2.0/fr/" },
+                        )
                     }
                 ))
             }

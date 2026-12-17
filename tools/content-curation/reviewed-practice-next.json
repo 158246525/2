@@ -1,0 +1,811 @@
+{
+  "status": "reviewed draft, not bundled until audio clips are rebuilt for these text changes",
+  "changes": {
+    "abandon": [
+      {
+        "quoteEn": [
+          "We have to ",
+          "abandon",
+          " the plan."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "我们不得不"
+          },
+          {
+            "t": "高亮",
+            "txt": "放弃",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "这个计划。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · shanghainese · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/610834",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "I will not ",
+          "abandon",
+          " you."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "我不会"
+          },
+          {
+            "t": "高亮",
+            "txt": "抛下",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "你。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · n1ls · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/5573296",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "They had to ",
+          "abandon",
+          " the car in the snow."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "他们不得不把汽车"
+          },
+          {
+            "t": "高亮",
+            "txt": "丢弃",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "在雪地里。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      }
+    ],
+    "absorb": [
+      {
+        "quoteEn": [
+          "Trees give off oxygen and ",
+          "absorb",
+          " carbon dioxide."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "树木释放氧气，并"
+          },
+          {
+            "t": "高亮",
+            "txt": "吸收",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "二氧化碳。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · CK · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/266244",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "A dry sponge can ",
+          "absorb",
+          " a lot of water."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "干海绵能"
+          },
+          {
+            "t": "高亮",
+            "txt": "吸收",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "很多水。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      },
+      {
+        "quoteEn": [
+          "She took a moment to ",
+          "absorb",
+          " the news."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "她缓了一会儿才"
+          },
+          {
+            "t": "高亮",
+            "txt": "消化",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "这个消息。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      }
+    ],
+    "abstract": [
+      {
+        "quoteEn": [
+          "Some ",
+          "abstract",
+          " art is difficult to understand."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "有些"
+          },
+          {
+            "t": "高亮",
+            "txt": "抽象",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "艺术不容易理解。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · CK · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/277567",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "This description is too ",
+          "abstract",
+          "."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "这个描述太"
+          },
+          {
+            "t": "高亮",
+            "txt": "抽象",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "了。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · feyero · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/4800241",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "The book begins with an ",
+          "abstract",
+          " of the study."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "这本书开头是一份研究"
+          },
+          {
+            "t": "高亮",
+            "txt": "摘要",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      }
+    ],
+    "abundant": [
+      {
+        "quoteEn": [
+          "The United States is ",
+          "abundant",
+          " in natural resources."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "美国的自然资源很"
+          },
+          {
+            "t": "高亮",
+            "txt": "丰富",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · CM · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/320221",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "These fields yield an ",
+          "abundant",
+          " harvest."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "这些田地迎来了"
+          },
+          {
+            "t": "高亮",
+            "txt": "丰收",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · sundown · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/12114610",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "Fresh water is ",
+          "abundant",
+          " in this valley."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "这个山谷的淡水资源很"
+          },
+          {
+            "t": "高亮",
+            "txt": "充足",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      }
+    ],
+    "accelerate": [
+      {
+        "quoteEn": [
+          "The car continued to ",
+          "accelerate",
+          "."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "汽车继续"
+          },
+          {
+            "t": "高亮",
+            "txt": "加速",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · weihaiping · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/3621197",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "Warm weather can ",
+          "accelerate",
+          " the growth of these plants."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "温暖的天气能"
+          },
+          {
+            "t": "高亮",
+            "txt": "加快",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "这些植物的生长。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      },
+      {
+        "quoteEn": [
+          "Press the pedal gently to ",
+          "accelerate",
+          "."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "轻踩踏板让车"
+          },
+          {
+            "t": "高亮",
+            "txt": "提速",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      }
+    ],
+    "access": [
+      {
+        "quoteEn": [
+          "He has ",
+          "access",
+          " to the American Embassy."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "他有权"
+          },
+          {
+            "t": "高亮",
+            "txt": "出入",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "美国大使馆。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · CM · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/288864",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "Only staff have ",
+          "access",
+          " to this room."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "只有员工才有权"
+          },
+          {
+            "t": "高亮",
+            "txt": "进入",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "这个房间。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      },
+      {
+        "quoteEn": [
+          "You can ",
+          "access",
+          " the course from your phone."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "你可以用手机"
+          },
+          {
+            "t": "高亮",
+            "txt": "访问",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "这门课程。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      }
+    ],
+    "accompany": [
+      {
+        "quoteEn": [
+          "She will ",
+          "accompany",
+          " me on the piano."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "她会用钢琴为我"
+          },
+          {
+            "t": "高亮",
+            "txt": "伴奏",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · CK · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/308125",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "She was told to ",
+          "accompany",
+          " me."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "有人让她"
+          },
+          {
+            "t": "高亮",
+            "txt": "陪同",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "我。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · CM · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/314279",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "I'll ",
+          "accompany",
+          " you to the airport."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "我"
+          },
+          {
+            "t": "高亮",
+            "txt": "陪",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "你去机场。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · J_S · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/18191",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      }
+    ],
+    "accomplish": [
+      {
+        "quoteEn": [
+          "How did you ",
+          "accomplish",
+          " this?"
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "你是怎么"
+          },
+          {
+            "t": "高亮",
+            "txt": "完成",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "这件事的？"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · allasobirova · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/4127638",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "Did you ",
+          "accomplish",
+          " your goals?"
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "你"
+          },
+          {
+            "t": "高亮",
+            "txt": "达成",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "目标了吗？"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · CK · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/997243",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "We can ",
+          "accomplish",
+          " more if we work together."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "如果我们合作，就能"
+          },
+          {
+            "t": "高亮",
+            "txt": "完成",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "更多事情。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      }
+    ],
+    "account": [
+      {
+        "quoteEn": [
+          "How do you ",
+          "account",
+          " for your being late?"
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "你怎么"
+          },
+          {
+            "t": "高亮",
+            "txt": "解释",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "自己迟到了？"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · serendipity42 · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/15895",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "I think you should open an ",
+          "account",
+          " here."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "我觉得你应该在这里开个"
+          },
+          {
+            "t": "高亮",
+            "txt": "账户",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · CK · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/1866993",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "Her ",
+          "account",
+          " of the trip made us laugh."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "她对这趟旅程的"
+          },
+          {
+            "t": "高亮",
+            "txt": "讲述",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "把我们逗笑了。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      }
+    ],
+    "accurate": [
+      {
+        "quoteEn": [
+          "My Danish pronunciation is not very ",
+          "accurate",
+          "."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "我的丹麦语发音不太"
+          },
+          {
+            "t": "高亮",
+            "txt": "准确",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · weihaiping · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/11548492",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "This data isn't ",
+          "accurate",
+          " at all."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "这些数据一点也不"
+          },
+          {
+            "t": "高亮",
+            "txt": "准确",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "Tatoeba · CK · CC BY 2.0 FR（中文为独立译写）",
+        "quoteSourceUrl": "https://tatoeba.org/en/sentences/show/387412",
+        "quoteLicenseUrl": "https://creativecommons.org/licenses/by/2.0/fr/"
+      },
+      {
+        "quoteEn": [
+          "We need an ",
+          "accurate",
+          " map before we set off."
+        ],
+        "quoteCnParts": [
+          {
+            "t": "前段",
+            "txt": "出发前，我们需要一张"
+          },
+          {
+            "t": "高亮",
+            "txt": "准确",
+            "cls": "hl-purple"
+          },
+          {
+            "t": "后段",
+            "txt": "的地图。"
+          }
+        ],
+        "quoteType": "练习例句",
+        "hlColor": "#9B7AE8",
+        "quoteSource": "自编练习例句"
+      }
+    ]
+  }
+}

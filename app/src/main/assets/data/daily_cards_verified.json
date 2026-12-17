@@ -223,5 +223,149 @@
     "source": "柏拉图《理想国》· Jowett 第三版英译（据原文改写） · 哲学对话",
     "url": "https://www.gutenberg.org/ebooks/55201",
     "category": "哲学"
+  },
+  {
+    "id": "ability-on-liberty",
+    "wordId": "ability",
+    "english": "Men, and governments, must act to the best of their **ability**.",
+    "chinese": "个人和政府都必须尽自己**所能**去行动。",
+    "source": "约翰·斯图亚特·密尔《论自由》",
+    "url": "https://www.gutenberg.org/ebooks/34901",
+    "category": "哲学"
+  },
+  {
+    "id": "absolute-earnest-gwendolen",
+    "wordId": "absolute",
+    "english": "There is something in that name that inspires **absolute** confidence.",
+    "chinese": "这个名字有一种魔力，让人产生**绝对的**信任。",
+    "source": "王尔德《不可儿戏》· 格温多琳",
+    "url": "https://www.gutenberg.org/ebooks/844",
+    "category": "台词"
+  },
+  {
+    "id": "admit-earnest-algernon",
+    "wordId": "admit",
+    "english": "Of course I **admit** that the faults were all on my side.",
+    "chinese": "当然，我**承认**错全在我这边。",
+    "source": "王尔德《不可儿戏》· 阿尔杰农",
+    "url": "https://www.gutenberg.org/ebooks/844",
+    "category": "台词"
+  },
+  {
+    "id": "advice-pygmalion-higgins",
+    "wordId": "advice",
+    "english": "Have you any further **advice** to give her before you go, Doolittle?",
+    "chinese": "杜立特，你临走前还有什么**建议**要给她吗？",
+    "source": "萧伯纳《皮格马利翁》· 希金斯",
+    "url": "https://www.gutenberg.org/ebooks/3825",
+    "category": "台词"
+  },
+  {
+    "id": "appearance-pygmalion-higgins",
+    "wordId": "appearance",
+    "english": "And I have grown accustomed to your voice and **appearance**.",
+    "chinese": "而且，我已经习惯了你的声音和**样子**。",
+    "source": "萧伯纳《皮格马利翁》· 希金斯",
+    "url": "https://www.gutenberg.org/ebooks/3825",
+    "category": "台词"
+  },
+  {
+    "id": "proper-on-liberty",
+    "wordId": "proper",
+    "english": "Mill argues that preventing accidents is a **proper** role for public authorities.",
+    "chinese": "密尔认为，预防事故是公共机构**应尽的**职责。",
+    "source": "约翰·斯图亚特·密尔《论自由》（据原文改写）",
+    "url": "https://www.gutenberg.org/ebooks/34901",
+    "category": "哲学"
+  },
+  {
+    "id": "abstract-on-liberty",
+    "wordId": "abstract",
+    "english": "The book’s introduction explains how concrete cases can illustrate **abstract** truths.",
+    "chinese": "导言说明，具体事例可以阐明**抽象的**道理。",
+    "source": "《论自由》导言（据原文改写）",
+    "url": "https://www.gutenberg.org/ebooks/34901",
+    "category": "哲学"
+  },
+  {
+    "id": "absence-earnest-cecily",
+    "wordId": "absence",
+    "category": "台词",
+    "english": "Cecily, you will read your Political Economy in my **absence**.",
+    "chinese": "塞西莉，我**不在**的时候，你要读政治经济学。",
+    "source": "王尔德《不可儿戏》· 普丽丝姆小姐",
+    "url": "https://www.gutenberg.org/ebooks/844"
+  },
+  {
+    "id": "absence-earnest-friends",
+    "wordId": "absence",
+    "category": "台词",
+    "english": "The **absence** of old friends one can endure with equanimity.",
+    "chinese": "老朋友**不在身边**，倒还能泰然处之。",
+    "source": "王尔德《不可儿戏》· 阿尔杰农",
+    "url": "https://www.gutenberg.org/ebooks/844"
+  },
+  {
+    "id": "assume-on-liberty-infallibility",
+    "wordId": "assume",
+    "category": "哲学",
+    "english": "To silence a different opinion because it could not possibly be right is to **assume** that we cannot be wrong.",
+    "chinese": "因为认定不同意见不可能正确就不让人说话，等于**假定**自己不会出错。",
+    "source": "约翰·斯图亚特·密尔《论自由》（据原文改写）",
+    "url": "https://www.gutenberg.org/ebooks/34901"
+  },
+  {
+    "id": "arithmetic-republic-numbers",
+    "wordId": "arithmetic",
+    "category": "哲学",
+    "english": "In the dialogue, Socrates treats **arithmetic** as the study of numbers.",
+    "chinese": "在这段对话中，苏格拉底把**算术**看作研究数字的学问。",
+    "source": "柏拉图《理想国》· Jowett 英译（据原文改写）",
+    "url": "https://www.gutenberg.org/ebooks/55201"
+  },
+  {
+    "id": "chalk-faraday-fixed-air",
+    "wordId": "chalk",
+    "category": "新知",
+    "english": "Joseph Black called carbon dioxide “fixed air” because he found it bound up in materials such as **chalk**.",
+    "chinese": "约瑟夫·布莱克把二氧化碳称为“固定空气”，因为他发现它能以化合物的形式存在于**白垩**等材料中。",
+    "source": "法拉第《蜡烛的化学史》（据原文改写）",
+    "url": "https://www.gutenberg.org/ebooks/14474"
+  },
+  {
+    "id": "city-meditations-citizen",
+    "wordId": "city",
+    "category": "哲学",
+    "english": "Marcus Aurelius judges harm to a citizen in relation to harm to the **city** as a whole.",
+    "chinese": "马可·奥勒留借整个**城邦**是否受损，来判断其中的公民是否受损。",
+    "source": "马可·奥勒留《沉思录》· Gutenberg 2680 英译本（据原文改写）",
+    "url": "https://www.gutenberg.org/ebooks/2680"
+  },
+  {
+    "id": "clothes-pygmalion-belong",
+    "wordId": "clothes",
+    "category": "台词",
+    "english": "Do my **clothes** belong to me or to Colonel Pickering?",
+    "chinese": "我的**衣服**归我，还是归皮克林上校？",
+    "source": "萧伯纳《皮格马利翁》· 伊莉莎",
+    "url": "https://www.gutenberg.org/ebooks/3825"
+  },
+  {
+    "id": "author-pygmalion-pickering",
+    "wordId": "author",
+    "category": "台词",
+    "english": "Do you know Colonel Pickering, the **author** of Spoken Sanscrit?",
+    "chinese": "你认识《梵语口语》的**作者**皮克林上校吗？",
+    "source": "萧伯纳《皮格马利翁》· 希金斯",
+    "url": "https://www.gutenberg.org/ebooks/3825"
+  },
+  {
+    "id": "accurate-meditations-inquiry",
+    "wordId": "accurate",
+    "category": "哲学",
+    "english": "Marcus Aurelius praises **accurate** inquiry and the patience to listen to others.",
+    "chinese": "马可·奥勒留称赞**严谨的**求证和耐心听他人说话的态度。",
+    "source": "马可·奥勒留《沉思录》· Gutenberg 2680 英译本（据原文改写）",
+    "url": "https://www.gutenberg.org/ebooks/2680"
   }
 ]
