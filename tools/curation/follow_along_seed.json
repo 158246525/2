@@ -58,8 +58,8 @@
   {
     "wordId": "available",
     "gloss": "可用的",
-    "english": "Is this seat available?",
-    "mandarin": "这个座位有人坐吗？",
+    "english": "Is this time slot available?",
+    "mandarin": "这个预约时段可用吗？",
     "source": "原创练习例句",
     "scope": "follow-along"
   },
