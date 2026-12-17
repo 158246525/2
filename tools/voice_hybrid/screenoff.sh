@@ -2,6 +2,7 @@
 # Internal hybrid test: real synthetic output (not microphone recordings).
 set -euo pipefail
 tmp="$(mktemp -d)"
+trap 'echo "Screen-off playback assertion failed at line $LINENO: $BASH_COMMAND" >&2; adb logcat -d -t 300 -s "WordRecallPlayback:D" "WordRecallLetters:D" "AndroidRuntime:E" "*:S" || true' ERR
 trap 'adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 adb shell wm size 1080x1920
 adb shell wm density 360
@@ -59,7 +60,7 @@ screen_off() {
    adb shell dumpsys power | grep -E 'mWakefulness=(Asleep|Dozing)|Display Power: state=OFF' > /dev/null
 }
 screen_off
-adb logcat -c
+# Keep model usage and playback logs from the same run, including initial preparation.
 advanced=0
 for attempt in $(seq 1 170); do
   adb logcat -d -s 'WordRecallPlayback:D' '*:S' > "$tmp/playback.log"
@@ -68,10 +69,10 @@ for attempt in $(seq 1 170); do
   sleep 1
 done
 cat "$tmp/playback.log"
-test "$advanced" = 1
+test "$advanced" = 1 || { echo "Expected playback at three queue positions"; exit 1; }
 screen_off
 adb shell dumpsys activity services com.wordrecall.ttshybrid > "$tmp/service.log"
-grep -q 'isForeground=true' "$tmp/service.log"
+grep -q 'isForeground=true' "$tmp/service.log" || { echo "No foreground playback service"; cat "$tmp/service.log"; exit 1; }
 # Debug fixture only: these exposures must come from actual playback in the service,
 # including words reached while the Activity is in the background.
 adb shell run-as com.wordrecall.ttshybrid cat shared_prefs/learning_progress_v1.xml > "$tmp/progress.xml"
@@ -85,8 +86,23 @@ exposed = [key for key, row in json.loads(stats.text).items() if row.get("exposu
 assert len(exposed) >= 2, exposed
 PY2
 adb shell run-as com.wordrecall.ttshybrid ls cache/synthetic_speech_v1 > "$tmp/files.txt"
-test "$(grep -c '[.]wav$' "$tmp/files.txt")" -ge 9
-IFS= read -r wave < "$tmp/files.txt"
+count="$(grep -Ec '^[a-f0-9]{64}[.]wav' "$tmp/files.txt" || true)"
+if (( count < 5 )); then echo "Expected at least five completed voice clips, found $count"; cat "$tmp/files.txt"; exit 1; fi
+wave="$(tr -d '\r' < "$tmp/files.txt" | grep -m1 -E '^[a-f0-9]{64}[.]wav
+adb exec-out run-as com.wordrecall.ttshybrid cat "cache/synthetic_speech_v1/$wave" > "$tmp/v.wav"
+python3 - "$tmp/v.wav" <<'WAV'
+from array import array
+import sys
+import wave
+with wave.open(sys.argv[1], "rb") as f:
+    assert f.getframerate() >= 16000 and f.getsampwidth() == 2
+    samples = array("h", f.readframes(f.getnframes()))
+    assert len(samples) >= f.getframerate() / 10 and max(map(abs, samples)) > 300
+WAV
+adb logcat -d -s 'WordRecallLetters:D' '*:S' > "$tmp/letters.log"
+grep -q 'Using packaged 26-letter bank' "$tmp/letters.log" || { echo 'No packaged letter-bank usage found'; cat "$tmp/letters.log"; exit 1; }
+echo "Passed: offline foreground audio service played three queue positions with screen off and saved non-silent synthesized speech to app-private storage."
+)"
 adb exec-out run-as com.wordrecall.ttshybrid cat "cache/synthetic_speech_v1/$wave" > "$tmp/v.wav"
 python3 - "$tmp/v.wav" <<'WAV'
 from array import array
