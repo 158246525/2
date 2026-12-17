@@ -1,0 +1,42 @@
+name: Rebuild offline pronunciation
+on:
+  push:
+    branches: [wordrecall-light]
+    paths: ['tools/clear_voice/render.py', '.github/workflows/clear-voice.yml']
+permissions:
+  contents: read
+jobs:
+  render:
+    name: Render ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [us0, us1, uk0, uk1, zh0, zh1, zh2, zh3, zh4, zh5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare offline voices
+        run: |
+          set -euo pipefail
+          python -m pip install -q sherpa-onnx==2.0.4 numpy==2.5.5 lameenc==1.8.1
+          model=kokoro-int8-multi-lang-v1_0
+          if [[ ${{ matrix.part }} == zh* ]]; then model=kokoro-int8-multi-lang-v1_1; fi
+          curl -fLsS --retry 3 --max-time 240 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$model.tar.bz2" -o model.tar.bz2
+          sha256sum model.tar.bz2
+          if [[ ${{ matrix.part }} == zh* ]]; then
+            echo '259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c  model.tar.bz2' | sha256sum -c -
+          fi
+          mkdir model && tar xjf model.tar.bz2 -C model --strip-components=1
+          ls -la model
+          python -u tools/clear_voice/render.py ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clear-${{ matrix.part }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
