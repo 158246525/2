@@ -4,6 +4,7 @@ on:
     branches: [offline-voice-hybrid]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: synthetic-voice-hybrid-${{ github.ref }}
   cancel-in-progress: false
@@ -25,6 +26,9 @@ jobs:
     env:
       WORDRECALL_API_LEVEL: ${{ matrix.api }}
       WORDRECALL_IMAGE_VARIANT: ${{ matrix.variant }}
+      WORDRECALL_EXPECT_CORE_BANK: '1'
+      WORDRECALL_CORE_BANK_RUN: '49998629723'
+      WORDRECALL_CORE_BANK_SHA: '8d55d5839b4b9b6ca2c0e3f1b49987c0c493c9e7'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -37,9 +41,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
+      - name: Confirm the exact private render completed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          IFS=$'\t' read -r sha result workflow < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$WORDRECALL_CORE_BANK_RUN" --jq '[.head_sha,.conclusion,.path] | @tsv')
+          [[ "$sha" == "$WORDRECALL_CORE_BANK_SHA" && "$result" == success && "$workflow" == ".github/workflows/offline-core-bank.yml" ]]
+      - name: Fetch privately rendered, exact core bank
+        uses: actions/download-artifact@v4
+        with:
+          pattern: core-bank-*
+          run-id: ${{ env.WORDRECALL_CORE_BANK_RUN }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/internal-core-bank
+          merge-multiple: false
       - name: Build the separate synthetic candidate
         run: |
           bash tools/voice_hybrid/prepare.sh "$RUNNER_TEMP/offline-voice-hybrid"
+          python3 tools/voice_hybrid/install_verified_core_bank.py "$RUNNER_TEMP/offline-voice-hybrid/app/src/main/assets" "$RUNNER_TEMP/internal-core-bank"
           gradle --no-daemon -p "$RUNNER_TEMP/offline-voice-hybrid" testDebugUnitTest assembleDebug
       - name: Verify candidate APK signature and native package alignment (static)
         run: |

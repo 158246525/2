@@ -47,7 +47,8 @@ class LearningPlaybackService : MediaSessionService() {
                     }
                     if (debug) {
                         val kind = item.mediaMetadata.extras?.getString(STEP_KIND_KEY).orEmpty()
-                        Log.d("WordRecallPlayback", "playing queue=${cursor[1]} step=${cursor[2]} kind=$kind")
+                        val medium = item.requestMetadata.mediaUri?.scheme.orEmpty()
+                        Log.d("WordRecallPlayback", "playing queue=${cursor[1]} step=${cursor[2]} kind=$kind media=$medium")
                     }
                 }
             })

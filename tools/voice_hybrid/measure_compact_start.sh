@@ -55,7 +55,7 @@ for ((attempt=0; attempt<55; attempt++)); do
   if grep -q 'playing queue=0 step=1 kind=CORE_GLOSS' "$tmp/log"; then break; fi
   sleep 1
 done
-python3 - "$tmp/log" <<'READ'
+python3 - "$tmp/log" "${WORDRECALL_EXPECT_CORE_BANK:-0}" <<'READ'
 from decimal import Decimal
 from pathlib import Path
 import re, sys
@@ -68,6 +68,11 @@ tap=first('START_BUTTON_TAP')
 word=first('playing queue=0 step=0 kind=WORD')
 gloss=first('playing queue=0 step=1 kind=CORE_GLOSS')
 assert tap <= word <= gloss
+if sys.argv[2] == "1":
+    for kind in ("WORD", "CORE_GLOSS"):
+        hits=[line for line in lines if f"kind={kind} media=asset" in line and "playing queue=0 step=" in line]
+        assert hits, f"Expected packaged audio for {kind}"
+    print("Passed: first word and Mandarin gloss played from bundled audio, not local synthesis.")
 print(f"cold tap to first player step: {1000*(word-tap):.0f} ms")
 print(f"first word to gloss player step (includes speech): {1000*(gloss-word):.0f} ms")
 READ
