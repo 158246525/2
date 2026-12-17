@@ -1010,5 +1010,95 @@
     "url": "https://en-word.net/view/lemma/awake",
     "sense": "i21859",
     "mandarinUrl": "https://bond-lab.github.io/cow/"
+  },
+  {
+    "id": "among-group-grammar",
+    "wordId": "among",
+    "category": "新知",
+    "english": "Use **among** when someone is part of a group, as in “She was among the finalists.”",
+    "chinese": "用 **在……之中** 表示属于某个群体时，可用 among，比如“她是决赛选手之一”。",
+    "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
+    "url": "https://dictionary.cambridge.org/grammar/british-grammar/between"
+  },
+  {
+    "id": "among-surrounded-grammar",
+    "wordId": "among",
+    "category": "新知",
+    "english": "A cabin **among** the trees stands within a group of trees, not necessarily between two trunks.",
+    "chinese": "小屋 **在树丛中** 表示周围有多棵树，不是特指夹在两棵树之间。",
+    "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
+    "url": "https://dictionary.cambridge.org/grammar/british-grammar/between"
+  },
+  {
+    "id": "into-direction-grammar",
+    "wordId": "into",
+    "category": "新知",
+    "english": "Use **into** to show movement from outside to inside: “The dog ran into the kitchen.”",
+    "chinese": "表示从外面 **进入** 里面时可用 into，例如“狗跑进了厨房”。",
+    "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
+    "url": "https://dictionary.cambridge.org/grammar/british-grammar/in-into"
+  },
+  {
+    "id": "into-contrast-grammar",
+    "wordId": "into",
+    "category": "新知",
+    "english": "“She walked **into** the library” describes entering it, unlike “She walked in the library.”",
+    "chinese": "walked into 表示走 **进** 图书馆；walked in 则可以表示在图书馆里走动。",
+    "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
+    "url": "https://dictionary.cambridge.org/grammar/british-grammar/in-into"
+  },
+  {
+    "id": "alongside-next-grammar",
+    "wordId": "alongside",
+    "category": "新知",
+    "english": "A bike parked **alongside** a bench is beside it, not moving along a path.",
+    "chinese": "自行车停 **在长椅旁** 用 alongside；这里不是沿着小路在移动。",
+    "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
+    "url": "https://dictionary.cambridge.org/grammar/british-grammar/along"
+  },
+  {
+    "id": "alongside-joint-grammar",
+    "wordId": "alongside",
+    "category": "新知",
+    "english": "If trainees work **alongside** experienced staff, they work beside or together with them.",
+    "chinese": "实习生 **与……一起** 工作时，可以用 alongside 表达他们和有经验的员工并肩共事。",
+    "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
+    "url": "https://dictionary.cambridge.org/grammar/british-grammar/along"
+  },
+  {
+    "id": "beneath-location-grammar",
+    "wordId": "beneath",
+    "category": "新知",
+    "english": "A bag **beneath** a chair is in the space below it.",
+    "chinese": "包放在椅子 **下方** 可以用 beneath 来表达。",
+    "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
+    "url": "https://dictionary.cambridge.org/grammar/british-grammar/below-or-under"
+  },
+  {
+    "id": "beneath-number-grammar",
+    "wordId": "beneath",
+    "category": "新知",
+    "english": "For a temperature lower than zero, say “below zero,” not “**beneath** zero.”",
+    "chinese": "气温低于零度说 below zero；不能把表示 **在……下方** 的 beneath 原样套进去。",
+    "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
+    "url": "https://dictionary.cambridge.org/grammar/british-grammar/below-or-under"
+  },
+  {
+    "id": "although-contrast-grammar",
+    "wordId": "although",
+    "category": "新知",
+    "english": "**Although** can introduce an unexpected contrast: “Although it rained, we played outdoors.”",
+    "chinese": "**虽然** 可以引出反差，例如“虽然下雨了，我们还是在户外玩”。",
+    "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
+    "url": "https://dictionary.cambridge.org/grammar/british-grammar/although-and-though"
+  },
+  {
+    "id": "although-reduced-grammar",
+    "wordId": "although",
+    "category": "新知",
+    "english": "In a shorter clause, “**although** tired” can stand for “although she was tired.”",
+    "chinese": "**虽然** 她累了，可以简写为 although tired，省略主语和 be 动词。",
+    "source": "Cambridge English Grammar Today · 用法新知（原创例句）",
+    "url": "https://dictionary.cambridge.org/grammar/british-grammar/although-and-though"
   }
 ]
