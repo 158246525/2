@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""Prepare a never-distributed, four-word project copy with audible test tones."""
+"""Prepare a never-distributed, four-word project copy with bundled one-second silent MP3s."""
 import json
-import math
 import re
 import shutil
-import struct
-import subprocess
 import sys
-import wave
 from pathlib import Path
 
 source = Path(__file__).resolve().parents[1]
@@ -29,18 +25,11 @@ manifest["items"] = entries
 manifest["status"] = "test_fixture_not_for_distribution"
 (assets / "audio_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False))
 (assets / "data/words.json").write_text(json.dumps(subset, ensure_ascii=False))
-with wave.open(str(target / "fixture-tone.wav"), "wb") as output:
-    output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
-    output.writeframes(b"".join(
-        struct.pack("<h", int(1800 * math.sin(2 * math.pi * 440 * n / 24000)))
-        for n in range(24000)
-    ))
-tone = target / "fixture-tone.mp3"
-subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(target / "fixture-tone.wav"),
-                "-codec:a", "libmp3lame", "-y", str(tone)], check=True)
+clip = assets / "pauses/recall-1000.mp3"
+assert clip.stat().st_size > 512, "Missing bundled MP3 seed"
 for e in entries:
     for paths in [e["us"], e["uk"], e["zh"], *e["examples"]]:
         for relative in paths.values():
             p = assets / relative
             p.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(tone, p)
+            shutil.copyfile(clip, p)

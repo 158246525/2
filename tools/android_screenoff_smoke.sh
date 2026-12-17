@@ -61,4 +61,4 @@ test "$advanced" = 1
 screen_off
 adb shell dumpsys activity services com.wordrecall.app > "$tmp/service.log"
 grep -q 'isForeground=true' "$tmp/service.log"
-echo "Passed: the offline MediaSession advanced through distinct queue words with the app backgrounded and display off (test tones only)."
+echo "Passed: the offline MediaSession advanced through distinct queue words with the app backgrounded and display off (silent MP3 fixtures only)."

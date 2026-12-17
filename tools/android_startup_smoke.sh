@@ -13,7 +13,7 @@ printf "no\n" | avdmanager create avd --force --name "$avd" --package "system-im
 tmp="$(mktemp -d)"
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK location missing}}"
 emulator="$sdk/emulator/emulator"
-test -x "$emulator"
+test -x "$emulator" || { echo "Missing executable: $emulator" >&2; exit 1; }
 "$emulator" -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
 emu=$!
 cleanup() {
