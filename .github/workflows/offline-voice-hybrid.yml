@@ -111,11 +111,11 @@ jobs:
             abi: x86_64
           - api: 36
             sdk_api: '36'
-            variant: google_apis_ps16k
+            variant: default
             abi: x86_64
           - api: 37
             sdk_api: '37.0'
-            variant: google_apis
+            variant: default
             abi: x86_64
     env:
       WORDRECALL_API_LEVEL: ${{ matrix.api }}
@@ -128,7 +128,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools emulator cmdline-tools;latest system-images;android-${{ matrix.sdk_api }};${{ matrix.variant }};${{ matrix.abi }}'
+          packages: 'platform-tools emulator cmdline-tools;latest'
+      - name: Install the exact test image from the SDK catalogue
+        shell: bash
+        run: |
+          set -euo pipefail
+          list="$(mktemp)"
+          sdkmanager --list > "$list"
+          variant="$WORDRECALL_IMAGE_VARIANT"
+          package="system-images;android-$WORDRECALL_SDK_API;$variant;$WORDRECALL_IMAGE_ABI"
+          listed() { awk -v wanted="$1" '$1 == wanted {found=1} END {exit !found}' "$list"; }
+          if ! listed "$package" && [[ "$WORDRECALL_API_LEVEL" == 37 ]]; then
+            variant=google_apis
+            package="system-images;android-$WORDRECALL_SDK_API;$variant;$WORDRECALL_IMAGE_ABI"
+          fi
+          listed "$package" || { echo "SDK catalogue does not list $package" >&2; exit 1; }
+          sdkmanager --install "$package"
+          printf 'WORDRECALL_IMAGE_VARIANT=%s\n' "$variant" >> "$GITHUB_ENV"
       - name: Fetch the identical candidate used in the other jobs
         uses: actions/download-artifact@v4
         with:

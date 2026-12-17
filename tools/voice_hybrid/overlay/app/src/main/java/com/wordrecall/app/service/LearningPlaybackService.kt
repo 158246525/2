@@ -40,6 +40,11 @@ class LearningPlaybackService : MediaSessionService() {
 
                 override fun onEvents(player: Player, events: Player.Events) {
                     if (player.mediaItemCount == 0) lastExposure = null
+                    if (debug && (events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) ||
+                            events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) ||
+                            events.contains(Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED))) {
+                        Log.d("WordRecallPlayback", "state=${player.playbackState} playing=${player.isPlaying} ready=${player.playWhenReady} suppression=${player.playbackSuppressionReason}")
+                    }
                     if (!player.isPlaying || (!events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) && !events.contains(Player.EVENT_IS_PLAYING_CHANGED))) return
                     val item = player.currentMediaItem ?: return
                     val cursor = item.mediaId.split('/')

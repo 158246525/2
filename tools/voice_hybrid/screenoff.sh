@@ -50,7 +50,11 @@ PY2
   fi
   adb shell input swipe 500 1350 500 680 280
 done
-test -n "${xy:-}"
+if [[ -z "${xy:-}" ]]; then
+  echo "The Start control was not reachable; last emulator UI follows." >&2
+  test ! -s "$tmp/screen.xml" || cat "$tmp/screen.xml" >&2
+  exit 1
+fi
 read -r x y <<< "$xy"
 adb logcat -c
 adb shell input tap "$x" "$y"
@@ -77,7 +81,12 @@ for attempt in $(seq 1 170); do
   sleep 1
 done
 cat "$tmp/playback.log"
-test "$advanced" = 1 || { echo "Expected playback at three queue positions"; exit 1; }
+if [[ "$advanced" != 1 ]]; then
+  echo "Expected playback at three queue positions"
+  timeout 10 adb shell dumpsys media_session | grep -A 14 -B 5 'com.wordrecall.ttshybrid' || true
+  timeout 10 adb shell dumpsys audio | grep -A 20 -B 3 -E 'Audio Focus|wordrecall' | head -100 || true
+  exit 1
+fi
 grep -q "playing queue=0 step=0 kind=WORD media=asset voice=$expected_english" "$tmp/playback.log"
 grep -q 'playing queue=0 step=1 kind=CORE_GLOSS media=asset voice=zh' "$tmp/playback.log"
 echo "Passed: $expected_english and fixed Mandarin core gloss played from bundled offline assets."

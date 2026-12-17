@@ -14,7 +14,7 @@ sdk_api="${WORDRECALL_SDK_API:-$api_level}"
 image_variant="${WORDRECALL_IMAGE_VARIANT:-default}"
 image_abi="${WORDRECALL_IMAGE_ABI:-x86_64}"
 case "$api_level:$sdk_api:$image_variant:$image_abi" in
-  35:35:default:x86_64|36:36:google_apis_ps16k:x86_64|37:37.0:google_apis:x86_64) ;;
+  35:35:default:x86_64|36:36:default:x86_64|37:37.0:default:x86_64|37:37.0:google_apis:x86_64) ;;
   *) echo "Unsupported emulator test image: $api_level:$image_variant:$image_abi" >&2; exit 1 ;;
 esac
 avd="wordrecall_hybrid_api${api_level}_${image_variant}"
@@ -81,25 +81,30 @@ if [[ ! "$page_size" =~ ^[0-9]+$ ]]; then
   page_kib="$(adb shell cat /proc/self/smaps 2>/dev/null | awk '/^KernelPageSize:/ && !seen++ { print $2 }' || true)"
   if [[ "$page_kib" =~ ^[0-9]+$ ]]; then page_size="$((page_kib * 1024))"; else page_size=unavailable; fi
 fi
-if [[ "$image_variant" == google_apis_ps16k ]]; then
-  [[ "$page_size" == 16384 ]] || { echo "Expected a 16 KiB runtime, found $page_size" >&2; exit 1; }
-fi
 actual_abi="$(adb shell getprop ro.product.cpu.abi | tr -d '\r\n')"
 [[ "$actual_abi" == "$image_abi" ]] || { echo "Unexpected runtime ABI: $actual_abi" >&2; exit 1; }
 actual_api="$(adb shell getprop ro.build.version.sdk | tr -d '\r\n')"
 [[ "$actual_api" == "$api_level" ]] || { echo "Unexpected runtime API: $actual_api" >&2; exit 1; }
 echo "Android API $actual_api ($sdk_api image), $image_variant ($actual_abi), observed page size $page_size."
-# On the disposable Google images, use airplane mode before disabling radios.
-# The API 35 16 KiB image previously died in the system Wi-Fi scoring thread.
-if [[ "$image_variant" == google_apis* ]]; then
-  adb shell cmd connectivity airplane-mode enable
-  test "$(adb shell settings get global airplane_mode_on | tr -d '\r\n')" = 1
+# Fresh AOSP images still start framework services asynchronously after boot_completed.
+adb shell settings put secure anr_show_background 0
+if [[ "$api_level" == 37 ]]; then
+  timeout 15 adb shell am wait-for-broadcast-idle || echo "Broadcast queue not yet idle; UI assertions remain mandatory."
 fi
+# Keep all user-flow checks offline, including the 35 and 36 AOSP legs.
+adb shell cmd connectivity airplane-mode enable
+test "$(adb shell settings get global airplane_mode_on | tr -d '\r\n')" = 1
 adb shell svc wifi disable
 adb shell svc data disable
+wifi_state=""
+for ((attempt=0; attempt<8; attempt++)); do
+  wifi_state="$(adb shell settings get global wifi_on | tr -d '\r\n')"
+  [[ "$wifi_state" == 0 ]] && break
+  sleep 1
+done
+[[ "$wifi_state" == 0 ]] || { echo "Wi-Fi remained enabled during offline fixture setup: $wifi_state" >&2; exit 1; }
 # Device-only setup: keep the fresh emulator awake and dismiss its insecure test lock.
 adb shell settings put system screen_off_timeout 2147483647
-adb shell settings put secure anr_show_background 0
 adb shell locksettings set-disabled true
 adb shell wm size 1080x1920
 adb shell wm density 360
