@@ -32,5 +32,25 @@ jobs:
           python3 tools/make_playback_test_fixture.py "$fixture"
           gradle --no-daemon -p "$fixture" assembleDebug
           echo "WORDRECALL_FIXTURE_APK=$fixture/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+      - name: Reclaim disposable build storage; keep both APKs
+        shell: bash
+        run: |
+          test "$GITHUB_ACTIONS" = true
+          fixture="$RUNNER_TEMP/android12-wordrecall-fixture"
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          test -s "$WORDRECALL_FIXTURE_APK"
+          gradle --stop
+          rm -rf -- app/build/intermediates app/build/tmp "$fixture/app/build/intermediates" "$fixture/app/build/tmp"
+          if [[ "${GRADLE_USER_HOME:-$HOME/.gradle}" = "$HOME/.gradle" ]]; then
+            rm -rf -- "$HOME/.gradle/caches/8.9/transforms" "$HOME/.gradle/caches/transforms-4"
+          fi
+          available="$(df -Pm /tmp | awk 'NR == 2 {print $4}')"
+          if ((available < 10500)); then
+            # Unused toolchains on this disposable hosted runner only.
+            sudo rm -rf -- /usr/share/dotnet /opt/ghc
+          fi
+          df -h /tmp
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          test -s "$WORDRECALL_FIXTURE_APK"
       - name: Verify offline startup and background progression on Android 12
         run: bash tools/android_startup_smoke.sh
