@@ -1,0 +1,72 @@
+name: Render internal offline core-audio bank
+on:
+  push:
+    branches: [offline-voice-hybrid]
+    paths:
+      - '.github/workflows/offline-core-bank.yml'
+      - 'app/src/main/assets/audio_manifest.json'
+      - 'tools/voice_hybrid/render_exact_core.py'
+      - 'tools/voice_hybrid/words.json.gz'
+      - 'tools/voice_hybrid/plans.json.gz'
+      - 'tools/voice_hybrid/core-glosses.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: internal-offline-core-bank-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  render:
+    name: Core audio ${{ matrix.voice }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        voice: [us, uk, zh]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare verified model and matching source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get -qq update && sudo apt-get -qq install ffmpeg; fi
+          python -m pip install sherpa-onnx==2.0.4 numpy==2.5.5 soundfile==0.14.0
+          d="$RUNNER_TEMP/wr-core"
+          mkdir -p "$d"
+          curl --fail --silent --show-error --location --retry 2 --max-time 240 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_1.tar.bz2 -o "$d/model.tar.bz2"
+          printf '%s  %s\n' 259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c "$d/model.tar.bz2" | sha256sum -c -
+          tar -xjf "$d/model.tar.bz2" -C "$d"
+          gzip -dc tools/voice_hybrid/words.json.gz > "$d/words.json"
+          gzip -dc tools/voice_hybrid/plans.json.gz > "$d/plans.json"
+          python - "$d" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          d=Path(sys.argv[1])
+          f=d/'plans.json'
+          bundle=json.loads(f.read_bytes())
+          core=json.loads(Path('tools/voice_hybrid/core-glosses.json').read_bytes())
+          manifest=Path('app/src/main/assets/audio_manifest.json').read_bytes()
+          expected=hashlib.sha256(manifest+(d/'words.json').read_bytes()).hexdigest()
+          assert expected==bundle['source_sha256']==core['source_sha256']
+          assert len(bundle['entries'])==7028 and len(core['entries'])==502
+          assert not bundle['entries'].keys() & core['entries'].keys()
+          bundle['entries'].update(core['entries'])
+          f.write_text(json.dumps(bundle,ensure_ascii=False))
+          PY
+      - name: Render and verify exact offline clips
+        shell: bash
+        run: |
+          d="$RUNNER_TEMP/wr-core"
+          python tools/voice_hybrid/render_exact_core.py --model "$d/kokoro-int8-multi-lang-v1_1" --manifest app/src/main/assets/audio_manifest.json --words "$d/words.json" --plans "$d/plans.json" --output "$d/out" --voice "${{ matrix.voice }}" --threads 2
+      - name: Preserve private QA assets (not an APK)
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-bank-${{ matrix.voice }}
+          path: ${{ runner.temp }}/wr-core/out/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0

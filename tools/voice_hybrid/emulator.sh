@@ -9,10 +9,10 @@ if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
 api_level="${WORDRECALL_API_LEVEL:-35}"
-case "$api_level" in 31|35) ;; *) exit 1 ;; esac
+case "$api_level" in 31|35|36) ;; *) exit 1 ;; esac
 image_variant="${WORDRECALL_IMAGE_VARIANT:-default}"
 case "$api_level:$image_variant" in
-  31:default|35:default|35:google_apis_ps16k) ;;
+  31:default|35:default|36:google_apis_ps16k) ;;
   *) echo "Unsupported emulator test image: $api_level:$image_variant" >&2; exit 1 ;;
 esac
 avd="wordrecall_hybrid_api${api_level}_${image_variant}"
@@ -74,6 +74,12 @@ if [[ "$image_variant" == google_apis_ps16k ]]; then
   [[ "$page_size" == 16384 ]] || { echo "Expected a 16 KiB runtime, found $page_size" >&2; exit 1; }
 fi
 echo "Android API $api_level, image $image_variant, runtime page size $page_size bytes."
+# On the disposable Google image, use airplane mode before disabling radios.
+# The API 35 16 KiB image previously died in the system Wi-Fi scoring thread.
+if [[ "$image_variant" == google_apis_ps16k ]]; then
+  adb shell cmd connectivity airplane-mode enable
+  test "$(adb shell settings get global airplane_mode_on | tr -d '\r\n')" = 1
+fi
 adb shell svc wifi disable
 adb shell svc data disable
 # Device-only setup: keep the fresh emulator awake and dismiss its insecure test lock.

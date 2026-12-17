@@ -20,7 +20,7 @@ jobs:
             variant: default
           - api: 35
             variant: default
-          - api: 35
+          - api: 36
             variant: google_apis_ps16k
     env:
       WORDRECALL_API_LEVEL: ${{ matrix.api }}
