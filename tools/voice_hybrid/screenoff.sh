@@ -96,12 +96,19 @@ assert len(exposed) >= 2, exposed
 PY2
 adb shell run-as com.wordrecall.ttshybrid ls cache/synthetic_speech_v1 > "$tmp/files.txt"
 sed 's/\r$//' "$tmp/files.txt" | grep -E '^[a-f0-9]{64}[.]wav$' > "$tmp/wavs.txt" || true
-# Pre-rendered MP3s leave no WAV cache by design. Instead verify that a spelling
-# and full meaning were played from dynamic files and that both files completed.
+# Pre-rendered MP3s leave no WAV cache. Verify both routes were actually played
+# with the intended source and that dynamic spelling produced a completed file.
 grep -q 'playing queue=0 step=.*kind=SPELLING media=content' "$tmp/playback.log"
-grep -q 'playing queue=0 step=.*kind=MEANING media=content' "$tmp/playback.log"
-if (( $(wc -l < "$tmp/wavs.txt") < 2 )); then
-  echo "Expected completed cache entries for spelling and full meaning"
+if [[ "${WORDRECALL_EXPECT_FULL_GLOSS_BANK:-0}" == 1 ]]; then
+  grep -q 'playing queue=0 step=.*kind=MEANING media=asset' "$tmp/playback.log"
+  echo "Passed: the full Mandarin meaning used offline bundled audio."
+  required_wavs=1
+else
+  grep -q 'playing queue=0 step=.*kind=MEANING media=content' "$tmp/playback.log"
+  required_wavs=2
+fi
+if (( $(wc -l < "$tmp/wavs.txt") < required_wavs )); then
+  echo "Missing completed cache entries for actually played dynamic clips"
   cat "$tmp/files.txt"
   exit 1
 fi

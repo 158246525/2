@@ -34,6 +34,9 @@ jobs:
       WORDRECALL_IMAGE_VARIANT: ${{ matrix.variant }}
       WORDRECALL_IMAGE_ABI: ${{ matrix.abi }}
       WORDRECALL_EXPECT_CORE_BANK: '1'
+      WORDRECALL_EXPECT_FULL_GLOSS_BANK: '1'
+      WORDRECALL_FULL_GLOSS_RUN: '50005940237'
+      WORDRECALL_FULL_GLOSS_SHA: '02a08711ce22514bae49275d7093532aeb3cbb70'
       WORDRECALL_CORE_BANK_RUN: '49998629723'
       WORDRECALL_CORE_BANK_SHA: '8d55d5839b4b9b6ca2c0e3f1b49987c0c493c9e7'
     steps:
@@ -64,10 +67,27 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/internal-core-bank
           merge-multiple: false
+      - name: Confirm the exact six-shard full Mandarin render completed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          IFS=$'\t' read -r sha result workflow < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$WORDRECALL_FULL_GLOSS_RUN" --jq '[.head_sha,.conclusion,.path] | @tsv')
+          [[ "$sha" == "$WORDRECALL_FULL_GLOSS_SHA" && "$result" == success && "$workflow" == ".github/workflows/offline-full-gloss-bank.yml" ]]
+      - name: Fetch the six exact full Mandarin shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: full-gloss-zh-*
+          run-id: ${{ env.WORDRECALL_FULL_GLOSS_RUN }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/internal-full-gloss-bank
+          merge-multiple: false
       - name: Build the separate synthetic candidate
         run: |
           bash tools/voice_hybrid/prepare.sh "$RUNNER_TEMP/offline-voice-hybrid"
           python3 tools/voice_hybrid/install_verified_core_bank.py "$RUNNER_TEMP/offline-voice-hybrid/app/src/main/assets" "$RUNNER_TEMP/internal-core-bank"
+          python3 tools/voice_hybrid/install_verified_full_gloss_bank.py "$RUNNER_TEMP/offline-voice-hybrid/app/src/main/assets" "$RUNNER_TEMP/internal-full-gloss-bank"
           gradle --no-daemon -p "$RUNNER_TEMP/offline-voice-hybrid" testDebugUnitTest assembleDebug
       - name: Verify candidate APK signature and native package alignment (static)
         run: |
