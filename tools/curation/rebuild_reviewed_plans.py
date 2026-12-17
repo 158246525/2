@@ -29,7 +29,7 @@ def assign(path,text,lang):
     changed.append((path,text))
 for row in json.loads(mf)['items']:
     id=row['wordId']; before=old[id]; after=new[id]
-    if before['definitions'][0]['meaning'].strip()!=after['followAlongGloss']:
+    if before.get('followAlongGloss',before['definitions'][0]['meaning'].strip())!=after['followAlongGloss']:
         assign(f'audio/zh/{id}/core.mp3',after['followAlongGloss']+'。','zh')
     if before['quotes'][0]!=after['quotes'][0]:
         assert after['followAlongExampleIndex']==0

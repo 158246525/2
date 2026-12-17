@@ -142,5 +142,437 @@
     "mandarin": "这份工作可能涉及一些出差。",
     "source": "原创练习例句",
     "scope": "follow-along"
+  },
+  {
+    "wordId": "abandon",
+    "gloss": "放弃",
+    "english": "Don't abandon your plans just because it rained.",
+    "mandarin": "别因为下雨就放弃你的计划。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "ability",
+    "gloss": "能力",
+    "english": "She has the ability to stay calm under pressure.",
+    "mandarin": "她有在压力下保持冷静的能力。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "absence",
+    "gloss": "缺席",
+    "english": "His absence surprised the whole team.",
+    "mandarin": "他的缺席让整个团队都很意外。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "accept",
+    "gloss": "接受",
+    "english": "Would you accept an apology from him?",
+    "mandarin": "你会接受他的道歉吗？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "accident",
+    "gloss": "事故",
+    "english": "A minor accident blocked the road.",
+    "mandarin": "一场小事故堵住了路。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "accommodation",
+    "gloss": "住处",
+    "english": "We found accommodation near the station.",
+    "mandarin": "我们在车站附近找到了住处。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "accumulate",
+    "gloss": "积累",
+    "english": "Dust can accumulate under the bed.",
+    "mandarin": "灰尘会在床底积累。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "accuse",
+    "gloss": "指控",
+    "english": "Without evidence, how can they accuse her of theft?",
+    "mandarin": "没有证据，他们怎么能指控她盗窃？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "acknowledge",
+    "gloss": "承认",
+    "english": "He refused to acknowledge his mistake.",
+    "mandarin": "他拒绝承认自己的错误。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "acquaintance",
+    "gloss": "熟人",
+    "english": "I bumped into an old acquaintance at the station.",
+    "mandarin": "我在车站偶遇了一位老熟人。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "address",
+    "gloss": "地址",
+    "english": "Write the address on the envelope.",
+    "mandarin": "把地址写在信封上。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "admit",
+    "gloss": "承认",
+    "english": "I have to admit that I was wrong.",
+    "mandarin": "我得承认是我错了。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "adopt",
+    "gloss": "领养",
+    "english": "They decided to adopt a dog from the shelter.",
+    "mandarin": "他们决定从收容所领养一只狗。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "advantage",
+    "gloss": "优势",
+    "english": "Knowing the area gave her an advantage.",
+    "mandarin": "熟悉这一带给了她优势。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "advice",
+    "gloss": "建议",
+    "english": "She asked her teacher for advice.",
+    "mandarin": "她向老师征求建议。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "afraid",
+    "gloss": "害怕",
+    "english": "I'm afraid of deep water.",
+    "mandarin": "我害怕深水。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "afterwards",
+    "gloss": "后来",
+    "english": "We lost touch afterwards.",
+    "mandarin": "后来我们失去了联系。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "agenda",
+    "gloss": "议程",
+    "english": "The first item on the agenda is the budget.",
+    "mandarin": "议程的第一项是预算。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "agriculture",
+    "gloss": "农业",
+    "english": "The local economy depends on agriculture.",
+    "mandarin": "当地经济依赖农业。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "aid",
+    "gloss": "援助",
+    "english": "The village received aid after the flood.",
+    "mandarin": "洪水过后，村子得到了援助。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "alarm",
+    "gloss": "警报",
+    "english": "The fire alarm woke the whole building.",
+    "mandarin": "火灾警报把整栋楼的人都吵醒了。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "allocate",
+    "gloss": "分配",
+    "english": "We need to allocate more time to testing.",
+    "mandarin": "我们需要分配更多时间给测试。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "allow",
+    "gloss": "允许",
+    "english": "This ticket will allow you to enter the museum.",
+    "mandarin": "这张票允许你进入博物馆。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "alone",
+    "gloss": "独自",
+    "english": "She walked home alone.",
+    "mandarin": "她独自走回了家。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "alter",
+    "gloss": "修改",
+    "english": "Please don't alter the original drawing.",
+    "mandarin": "请不要修改原图。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "altogether",
+    "gloss": "总共",
+    "english": "The meal cost forty dollars altogether.",
+    "mandarin": "这顿饭总共花了四十美元。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "ambition",
+    "gloss": "抱负",
+    "english": "Her ambition is to open her own bakery.",
+    "mandarin": "她的抱负是开一家自己的面包店。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "ancestor",
+    "gloss": "祖先",
+    "english": "An ancestor of mine lived in this village.",
+    "mandarin": "我的一位祖先曾在这个村子生活。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "announce",
+    "gloss": "公布",
+    "english": "They will announce the results tomorrow.",
+    "mandarin": "他们明天会公布结果。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "annoy",
+    "gloss": "惹恼",
+    "english": "That noise will annoy the neighbors.",
+    "mandarin": "那种噪声会惹恼邻居。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "annual",
+    "gloss": "每年的",
+    "english": "Our annual trip is in October.",
+    "mandarin": "我们每年的旅行都在十月。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "anxiety",
+    "gloss": "焦虑",
+    "english": "He felt a wave of anxiety before the interview.",
+    "mandarin": "面试前，他突然感到一阵焦虑。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "apologize",
+    "gloss": "道歉",
+    "english": "He called to apologize for being late.",
+    "mandarin": "他打电话为迟到道歉。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "appear",
+    "gloss": "出现",
+    "english": "Stars began to appear as the sky grew dark.",
+    "mandarin": "天色暗下来，星星开始出现。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "appetite",
+    "gloss": "食欲",
+    "english": "The long walk gave me an appetite.",
+    "mandarin": "走了那么久，我有了食欲。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "applaud",
+    "gloss": "鼓掌",
+    "english": "The audience began to applaud.",
+    "mandarin": "观众开始鼓掌。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "application",
+    "gloss": "申请",
+    "english": "Please submit your application by Friday.",
+    "mandarin": "请在周五前提交申请。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "appoint",
+    "gloss": "任命",
+    "english": "The board will appoint a new director next week.",
+    "mandarin": "董事会下周将任命一位新主任。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "approve",
+    "gloss": "批准",
+    "english": "The city council may approve the plan on Monday.",
+    "mandarin": "市议会可能会在周一批准这项计划。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "argue",
+    "gloss": "争论",
+    "english": "Let's not argue about money at dinner.",
+    "mandarin": "我们别在晚饭时争论钱的事。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "arrange",
+    "gloss": "安排",
+    "english": "Can you arrange a meeting for tomorrow?",
+    "mandarin": "你能为明天安排一场会议吗？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "arrival",
+    "gloss": "抵达",
+    "english": "We waited for her arrival at the airport.",
+    "mandarin": "我们在机场等她抵达。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "article",
+    "gloss": "文章",
+    "english": "I read an article about city gardens.",
+    "mandarin": "我读到一篇关于城市花园的文章。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "assist",
+    "gloss": "协助",
+    "english": "A volunteer will assist you with the form.",
+    "mandarin": "一位志愿者会协助你填写表格。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "attach",
+    "gloss": "附上",
+    "english": "Please attach a photo to the email.",
+    "mandarin": "请在邮件里附上一张照片。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "attempt",
+    "gloss": "尝试",
+    "english": "That was my first attempt at baking bread.",
+    "mandarin": "那是我第一次尝试烤面包。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "attend",
+    "gloss": "参加",
+    "english": "Can you attend the meeting on Tuesday?",
+    "mandarin": "你能参加周二的会议吗？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "attention",
+    "gloss": "注意力",
+    "english": "The noise drew my attention away from the book.",
+    "mandarin": "那声响让我的注意力从书上移开了。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "attract",
+    "gloss": "吸引",
+    "english": "These flowers attract bees.",
+    "mandarin": "这些花会吸引蜜蜂。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "audience",
+    "gloss": "观众",
+    "english": "The audience laughed at the joke.",
+    "mandarin": "观众被这个笑话逗笑了。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "average",
+    "gloss": "平均",
+    "english": "The average temperature fell in October.",
+    "mandarin": "十月的平均气温下降了。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "awkward",
+    "gloss": "尴尬的",
+    "english": "There was an awkward silence after his question.",
+    "mandarin": "他问完后，出现了一阵尴尬的沉默。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "afford",
+    "gloss": "买得起",
+    "english": "I can finally afford a new bike.",
+    "mandarin": "我终于买得起一辆新自行车了。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "alongside",
+    "gloss": "并排",
+    "english": "Two boats sailed alongside each other.",
+    "mandarin": "两条船并排航行。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
   }
 ]
