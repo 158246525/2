@@ -98,6 +98,7 @@ private fun LearningApp(words: List<WordEntry>) {
     val dailyStore = remember(context) { DailyCardStore(context) }
     var favorites by remember { mutableStateOf(progressStore.dailyFavoriteIds()) }
     var daily by remember { mutableStateOf<DailyCard?>(null) }
+    var dailyDetail by remember { mutableStateOf<DailyCard?>(null) }
     var favoriteCategory by remember { mutableStateOf("新知") }
     var audioNotice by remember { mutableStateOf("就绪") }
     var restoringSession by remember { mutableStateOf(false) }
@@ -149,7 +150,8 @@ private fun LearningApp(words: List<WordEntry>) {
     }
     val followAlong = mode == FOLLOW_ALONG_MODE
     val playableCount = if (followAlong && reusable.isNotEmpty()) reusable.size else minOf(count, available.size)
-    LaunchedEffect(tab, queueIndex, current?.word?.id) {
+    // A repeated position for the same word belongs to the same visible card visit.
+    LaunchedEffect(tab, current?.word?.id) {
         daily = if (tab == "开始学习") current?.let { dailyStore.next(it.word.id) } else null
     }
     val settings = remember(accent, mode, sessionStageOrder) {
@@ -252,6 +254,19 @@ private fun LearningApp(words: List<WordEntry>) {
         )
     }
 
+    dailyDetail?.let { card ->
+        AlertDialog(
+            onDismissRequest = { dailyDetail = null },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    DailyCardView(card, card.id in favorites) {
+                        favorites = progressStore.toggleDailyFavorite(card.id)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { dailyDetail = null }) { Text("关闭每日一句") } },
+        )
+    }
     Surface(Modifier.fillMaxSize(), color = Night) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -324,7 +339,14 @@ private fun LearningApp(words: List<WordEntry>) {
                             }
                         }
                     } else {
-                        Text(if (followAlong) FOLLOW_ALONG_MODE else "高频记忆训练", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(if (followAlong) FOLLOW_ALONG_MODE else "高频记忆训练", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f))
+                            daily?.takeIf { it.wordId == current.word.id }?.let { card ->
+                                TextButton(onClick = { dailyDetail = card }) { Text("查看每日一句") }
+                            }
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("队列 ${queueIndex + 1} / ${queue.size}", color = Muted, fontSize = 12.sp)
                             Text(if (followAlong) "固定顺序复播" else if (current.isReview) "间隔复现" else "首次学习", color = Mint, fontSize = 12.sp)

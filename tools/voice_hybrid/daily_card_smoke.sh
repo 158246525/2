@@ -66,28 +66,44 @@ card_text() {
     abandon-wordnet-i32884) ui check 'A driver may abandon a car' scroll; ui check '司机可能把车留在原地' scroll ;;
   esac
 }
+adb logcat -c
 ui tap '开始跟读 · 1 词' scroll
+ui check '查看每日一句'
+before="$(selected_card)"
+# Wait for natural playback to enter the second position of the same one-word group.
+advanced=0
+for ((attempt=0;attempt<60;attempt++)); do
+  log="$(adb logcat -d -s 'WordRecallPlayback:D' '*:S')"
+  if grep -q 'playing queue=1 step=0 kind=WORD' <<<"$log"; then advanced=1; break; fi
+  sleep 2
+done
+test "$advanced" = 1
 ui tap '暂停'
 ui check '继续'
-ui check '每日一句 · 新知' scroll
-before="$(selected_card)"
+test "$before" = "$(selected_card)"
+ui tap '查看每日一句'
+ui check '每日一句 · 新知'
 card_text "$before"
 ui check 'Open English WordNet' scroll
 ui tap '☆ 收藏本句' scroll
 ui check '★ 已收藏' scroll
+ui tap '关闭每日一句'
 # The bottom bar is fixed; the ★ card button doesn't match this label.
 ui tap '收藏'
 card_text "$before"
 ui check 'Open English WordNet' scroll
 ui tap '开始学习'
-ui check '每日一句 · 新知' scroll
+ui tap '查看每日一句'
+ui check '每日一句 · 新知'
 after="$(selected_card)"
 test "$before" != "$after"
 card_text "$after"
+ui check 'Open English WordNet' scroll
+ui check '☆ 收藏本句' scroll
 adb shell am force-stop "$pkg"
 adb shell am start -W -n "$activity" | grep -q 'Status: ok'
 ui tap '收藏'
 card_text "$before"
 ui check 'Open English WordNet' scroll
 ui check '★ 已收藏' scroll
-echo "Passed: packaged bilingual daily cards rotate on re-entry, show attribution and keep the favorite after process restart."
+echo "Passed: packaged bilingual daily cards remain stable on automatic same-word repeat, rotate on re-entry, show attribution and keep the favorite after process restart."
