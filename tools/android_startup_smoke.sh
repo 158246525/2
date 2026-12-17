@@ -8,7 +8,9 @@ fi
 if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
-avd=wordrecall_api35
+api_level="${WORDRECALL_API_LEVEL:-31}"
+case "$api_level" in 31|35) ;; *) echo "Unsupported test API level: $api_level" >&2; exit 1;; esac
+avd="wordrecall_api${api_level}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 export ANDROID_AVD_HOME="$tmp/avd"
@@ -16,7 +18,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK location missing}}"
 emulator="$sdk/emulator/emulator"
 test -x "$emulator"
-printf "no\n" | avdmanager create avd --force --name "$avd" --path "$ANDROID_AVD_HOME/$avd.avd" --package "system-images;android-35;default;x86_64"
+printf "no\n" | avdmanager create avd --force --name "$avd" --path "$ANDROID_AVD_HOME/$avd.avd" --package "system-images;android-${api_level};default;x86_64"
 if ! "$emulator" -list-avds | grep -Fxq "$avd"; then
   avdmanager list avd >&2
   ls -la "$ANDROID_AVD_HOME" >&2
