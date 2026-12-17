@@ -464,12 +464,21 @@ private fun LearningApp(words: List<WordEntry>) {
                         if (contentTab == "已掌握") {
                             WordListSection("已掌握单词", words.filter { it.id in mastered }, emptyHint = "标记掌握的单词会保存在这里。")
                         } else {
-                            OutlinedTextField(value = essayTitle, onValueChange = { essayTitle = it }, label = { Text("作文标题") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = essayText, onValueChange = { essayText = it }, label = { Text("粘贴英文作文，系统自动分句") }, modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp), minLines = 3)
-                            Button(onClick = {
-                                val saved = essayStore.add(essayTitle, essayText)
-                                if (saved != null) { essays = essayStore.all(); essayTitle = ""; essayText = "" }
-                            }, enabled = essayText.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("保存作文") }
+                            if (selectedEssayId == null) {
+                                OutlinedTextField(value = essayTitle, onValueChange = { essayTitle = it }, label = { Text("作文标题") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(value = essayText, onValueChange = { essayText = it }, label = { Text("粘贴英文作文，系统自动分句") }, modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp), minLines = 3)
+                                Button(onClick = {
+                                    val saved = essayStore.add(essayTitle, essayText)
+                                    if (saved != null) {
+                                        essays = essayStore.all()
+                                        essayTitle = ""
+                                        essayText = ""
+                                        selectedEssayId = saved.id
+                                        selectedSentence = 0
+                                        essayStatus = ""
+                                    }
+                                }, enabled = essayText.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("保存作文") }
+                            }
                             if (essays.isEmpty()) Text("还没有作文。粘贴英文文章即可导入。", color = Muted)
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(essays, key = { it.id }) { essay ->
@@ -492,15 +501,13 @@ private fun LearningApp(words: List<WordEntry>) {
                                                 }) { Text("删除") }
                                             }
                                             Text("${essay.sentences.size} 句", color = Muted, fontSize = 12.sp)
-                                            TextButton(onClick = { selectedEssayId = if (selectedEssayId == essay.id) null else essay.id; selectedSentence = 0 }) { Text(if (selectedEssayId == essay.id) "收起逐句内容" else "逐句学习") }
+                                            TextButton(onClick = {
+                                                selectedEssayId = if (selectedEssayId == essay.id) null else essay.id
+                                                selectedSentence = 0
+                                                essayStatus = ""
+                                            }) { Text(if (selectedEssayId == essay.id) "收起逐句内容" else "逐句学习") }
                                             if (selectedEssayId == essay.id) {
                                                 val sentence = essay.sentences.getOrNull(selectedSentence)
-                                                Text("${selectedSentence + 1} / ${essay.sentences.size}", color = Mint, fontSize = 12.sp)
-                                                Text(sentence.orEmpty(), color = Color.White, lineHeight = 24.sp)
-                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence - 1).coerceAtLeast(0) }, enabled = selectedSentence > 0) { Text("上一句") }
-                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex) }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
-                                                }
                                                 Button(
                                                     enabled = queue.isEmpty() && !essayPreparing,
                                                     onClick = {
@@ -529,8 +536,16 @@ private fun LearningApp(words: List<WordEntry>) {
                                                             }
                                                         }
                                                     },
-                                                    modifier = Modifier.fillMaxWidth(),
+                                                    modifier = Modifier.fillMaxWidth().semantics {
+                                                        contentDescription = if (essayPlayingId == essay.id && !paused) "暂停作文朗读" else "朗读当前作文"
+                                                    },
                                                 ) { Text(if (essayPlayingId == essay.id && !paused) "暂停朗读" else "从本句开始朗读") }
+                                                Text("${selectedSentence + 1} / ${essay.sentences.size}", color = Mint, fontSize = 12.sp)
+                                                Text(sentence.orEmpty(), color = Color.White, lineHeight = 24.sp)
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence - 1).coerceAtLeast(0) }, enabled = selectedSentence > 0) { Text("上一句") }
+                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex) }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
+                                                }
                                                 if (queue.isNotEmpty()) Text("请先结束单词学习队列。", color = Muted, fontSize = 11.sp)
                                                 if (essayStatus.isNotBlank()) Text(essayStatus, color = Muted, fontSize = 11.sp)
                                                 Text("离线合成语音，非真人录制。", color = Muted, fontSize = 11.sp)
@@ -622,8 +637,6 @@ private fun stepLabel(step: PlaybackStep): String = when (step.kind) {
     StepKind.WORD -> "单词复述 · 第 ${step.ordinal} 遍"
     StepKind.SPELLING -> "逐字母拼写"
     StepKind.MEANING -> "中文释义"
-    StepKind.CORE_GLOSS -> "核心中文词义"
-    StepKind.BREATH -> "换气停顿"
     StepKind.EXAMPLE -> "英文例句 · 第 ${step.ordinal} 遍"
     StepKind.TRANSLATION -> "例句中文翻译"
     StepKind.RECALL -> "主动回忆"
