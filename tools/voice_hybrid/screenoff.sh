@@ -7,6 +7,14 @@ adb shell wm size 1080x1920
 adb shell wm density 360
 adb shell am start -W -n com.wordrecall.ttshybrid/com.wordrecall.app.MainActivity
 for attempt in $(seq 1 8); do
+  focus="$(timeout 8 adb shell dumpsys window | grep -m1 'mCurrentFocus' || true)"
+  if [[ "$focus" == *"Application Not Responding: com.android.launcher3"* ]]; then
+    echo "Dismiss background emulator Launcher3 ANR; do not dismiss app errors."
+    adb shell am force-stop com.android.launcher3
+    adb shell input keyevent KEYCODE_BACK
+    adb shell am start -W -n com.wordrecall.ttshybrid/com.wordrecall.app.MainActivity
+    sleep 2
+  fi
   adb shell rm -f /sdcard/wordrecall-fixture.xml
   if ! timeout 15 adb shell uiautomator dump /sdcard/wordrecall-fixture.xml ||
      ! timeout 8 adb pull /sdcard/wordrecall-fixture.xml "$tmp/screen.xml" >/dev/null; then

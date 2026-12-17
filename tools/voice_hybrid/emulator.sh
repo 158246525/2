@@ -73,4 +73,5 @@ adb shell wm dismiss-keyguard
 adb shell input keyevent KEYCODE_MENU
 proof="${1:?Bundled synthetic candidate APK}"
 adb install "$proof"
+adb shell am force-stop com.android.launcher3
 bash tools/voice_hybrid/screenoff.sh
