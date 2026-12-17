@@ -25,6 +25,7 @@ data class DailyCard(
     val source: String,
     val url: String,
     val secondaryUrl: String? = null,
+    val licenseUrl: String? = null,
 )
 
 internal fun nextDailyCard(cards: List<DailyCard>, lastId: String?): DailyCard? {
@@ -50,8 +51,17 @@ class DailyCardStore(context: Context) {
                 if (en.focus.lowercase().replace(Regex("[^a-z0-9]+"), "-") != wordId) continue
                 if (en.before.lastOrNull()?.isLetterOrDigit() == true || en.after.firstOrNull()?.isLetterOrDigit() == true) continue
                 if (!runCatching { URI(url).run { scheme == "https" && !host.isNullOrBlank() && userInfo == null } }.getOrDefault(false)) continue
-                val secondary = row.optString("mandarinUrl").takeIf { it == "https://bond-lab.github.io/cow/" }
-                add(DailyCard(id, wordId, category, en, zh, source, url, secondary))
+                val isTatoeba = source.startsWith("Tatoeba · ")
+                val mandarinUrl = row.optString("mandarinUrl")
+                val secondary = if (isTatoeba) {
+                    if (!tatoebaSentence.matches(url) || !tatoebaSentence.matches(mandarinUrl)) continue
+                    mandarinUrl
+                } else mandarinUrl.takeIf { it == "https://bond-lab.github.io/cow/" }
+                val license = if (isTatoeba && row.optString("englishLicense") == "CC BY 2.0 FR" &&
+                        row.optString("mandarinLicense") == "CC BY 2.0 FR") {
+                    "https://creativecommons.org/licenses/by/2.0/fr/"
+                } else null
+                add(DailyCard(id, wordId, category, en, zh, source, url, secondary, license))
             }
         }.distinctBy { it.id }.distinctBy { it.wordId to it.english.normalizedText() }
     }
@@ -61,5 +71,8 @@ class DailyCardStore(context: Context) {
         prefs.edit().putString(wordId, it.id).apply()
     }
 
-    companion object { val categories = listOf("台词", "歌词", "哲学", "新知") }
+    companion object {
+        val categories = listOf("台词", "歌词", "哲学", "新知")
+        private val tatoebaSentence = Regex("""https://tatoeba[.]org/en/sentences/show/[0-9]+""")
+    }
 }

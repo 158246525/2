@@ -682,7 +682,14 @@ private fun DailyCardView(card: DailyCard, saved: Boolean, onToggle: () -> Unit)
             card.secondaryUrl?.let { link ->
                 TextButton(onClick = {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
-                }, contentPadding = PaddingValues(0.dp)) { Text("中文词义来源", color = Muted, fontSize = 11.sp) }
+                }, contentPadding = PaddingValues(0.dp)) {
+                    Text(if (card.licenseUrl == null) "中文词义来源" else "中文译句来源", color = Muted, fontSize = 11.sp)
+                }
+            }
+            card.licenseUrl?.let { link ->
+                TextButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+                }, contentPadding = PaddingValues(0.dp)) { Text("授权许可", color = Muted, fontSize = 11.sp) }
             }
             OutlinedButton(onClick = onToggle) { Text(if (saved) "★ 已收藏" else "☆ 收藏本句") }
         }
