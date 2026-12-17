@@ -10,7 +10,12 @@ if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
 fi
 api_level="${WORDRECALL_API_LEVEL:-35}"
 case "$api_level" in 31|35) ;; *) exit 1 ;; esac
-avd="wordrecall_hybrid_api${api_level}"
+image_variant="${WORDRECALL_IMAGE_VARIANT:-default}"
+case "$api_level:$image_variant" in
+  31:default|35:default|35:google_apis_ps16k) ;;
+  *) echo "Unsupported emulator test image: $api_level:$image_variant" >&2; exit 1 ;;
+esac
+avd="wordrecall_hybrid_api${api_level}_${image_variant}"
 partition_mib=3072
 if [[ "$api_level" = 31 ]]; then partition_mib=2048; fi
 tmp="$(mktemp -d)"
@@ -20,7 +25,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK location missing}}"
 emulator="$sdk/emulator/emulator"
 test -x "$emulator"
-printf "no\n" | avdmanager create avd --force --name "$avd" --path "$ANDROID_AVD_HOME/$avd.avd" --package "system-images;android-${api_level};default;x86_64"
+printf "no\n" | avdmanager create avd --force --name "$avd" --path "$ANDROID_AVD_HOME/$avd.avd" --package "system-images;android-${api_level};${image_variant};x86_64"
 if ! "$emulator" -list-avds | grep -Fxq "$avd"; then
   avdmanager list avd >&2
   ls -la "$ANDROID_AVD_HOME" >&2
@@ -64,6 +69,11 @@ for ((attempt=0; attempt<100; attempt++)); do
   sleep 3
 done
 test "$booted" = 1
+page_size="$(adb shell getconf PAGE_SIZE | tr -d '\r\n')"
+if [[ "$image_variant" == google_apis_ps16k ]]; then
+  [[ "$page_size" == 16384 ]] || { echo "Expected a 16 KiB runtime, found $page_size" >&2; exit 1; }
+fi
+echo "Android API $api_level, image $image_variant, runtime page size $page_size bytes."
 adb shell svc wifi disable
 adb shell svc data disable
 # Device-only setup: keep the fresh emulator awake and dismiss its insecure test lock.
@@ -81,3 +91,6 @@ adb shell am force-stop com.android.launcher3
 bash tools/voice_hybrid/screenoff.sh
 bash tools/voice_hybrid/essay_smoke.sh
 bash tools/voice_hybrid/daily_card_smoke.sh
+if [[ "$api_level:$image_variant" == 35:default ]]; then
+  bash tools/voice_hybrid/measure_compact_start.sh
+fi
