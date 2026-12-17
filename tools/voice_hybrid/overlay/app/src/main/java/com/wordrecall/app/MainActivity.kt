@@ -270,7 +270,7 @@ private fun LearningApp(words: List<WordEntry>) {
     Surface(Modifier.fillMaxSize(), color = Night) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("高频英语  /  合成语音内部测试", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Text("高频英语  /  离线学习", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 when (tab) {
                     "开始学习" -> Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
