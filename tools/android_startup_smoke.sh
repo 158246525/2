@@ -23,7 +23,13 @@ if ! "$emulator" -list-avds | grep -Fxq "$avd"; then
   echo "Emulator could not find the AVD created for this job." >&2
   exit 1
 fi
-"$emulator" -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
+# A fresh API 35 AVD otherwise reserves 12 GiB, more than the CI runner has free.
+avd_config="$ANDROID_AVD_HOME/$avd.avd/config.ini"
+test -s "$avd_config"
+sed -i '/^disk[.]dataPartition[.]size[[:space:]]*=/d' "$avd_config"
+printf '\ndisk.dataPartition.size=3072M\n' >> "$avd_config"
+df -h "$ANDROID_AVD_HOME"
+"$emulator" -avd "$avd" -partition-size 3072 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
 emu=$!
 cleanup() {
   if [[ "$?" -ne 0 ]]; then

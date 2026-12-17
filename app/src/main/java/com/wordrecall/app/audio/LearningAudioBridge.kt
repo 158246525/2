@@ -63,9 +63,14 @@ class LearningAudioBridge(
     }
 
     fun load(queue: List<ScheduledWord>, engine: RecallEngine, accent: Accent, recallMillis: Long, queueIndex: Int, stepIndex: Int, play: Boolean, restore: Boolean = false) {
+        val stepLists = queue.distinctBy { it.word.id }.associate { it.word.id to engine.stepsFor(it.word) }
         val key = buildString {
             append(accent.name).append(':').append(recallMillis).append(':')
             queue.forEach { append(it.word.id).append('@').append(it.dueCycle).append(';') }
+            stepLists.values.distinct().forEach { steps ->
+                append('|')
+                steps.forEach { append(it.kind.name).append('@').append(it.ordinal).append(';') }
+            }
         }
         val id = java.security.MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(java.util.Locale.ROOT, it.toInt() and 255) }
         val paths = mutableMapOf<Triple<String, StepKind, Int>, String?>()
@@ -73,7 +78,7 @@ class LearningAudioBridge(
         val items = ArrayList<MediaItem>()
         for ((q, scheduled) in queue.withIndex()) {
             val word = scheduled.word
-            for ((s, step) in engine.stepsFor(word).withIndex()) {
+            for ((s, step) in stepLists.getValue(word.id).withIndex()) {
                 val path = if (step.kind == StepKind.RECALL) {
                     "pauses/recall-${recallMillis}.mp3"
                 } else {

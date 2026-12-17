@@ -16,5 +16,68 @@
     "chinese": "海洋还会从大气中**吸收**二氧化碳。",
     "source": "NASA Science · The Ocean and Climate Change（据原文改写）",
     "url": "https://science.nasa.gov/earth/explore/the-ocean-and-climate-change/"
+  },
+  {
+    "id": "atmosphere-nasa-exosphere",
+    "wordId": "atmosphere",
+    "category": "新知",
+    "english": "The Moon's thin **atmosphere** is called an exosphere.",
+    "chinese": "月球稀薄的**大气层**称为外逸层。",
+    "source": "NASA Science · Moon Facts（据原文改写）",
+    "url": "https://science.nasa.gov/moon/facts/"
+  },
+  {
+    "id": "atmosphere-usgs-vapor",
+    "wordId": "atmosphere",
+    "category": "新知",
+    "english": "Evaporation carries water from the surface into the **atmosphere**.",
+    "chinese": "蒸发使地表的水进入**大气层**。",
+    "source": "USGS · Evaporation and the Water Cycle（据原文改写）",
+    "url": "https://www.usgs.gov/water-science-school/science/evaporation-and-water-cycle"
+  },
+  {
+    "id": "cycle-usgs-evaporation",
+    "wordId": "cycle",
+    "category": "新知",
+    "english": "Evaporation is the part of the water **cycle** that turns liquid water into vapor.",
+    "chinese": "在水**循环**中，蒸发让液态水变成水蒸气。",
+    "source": "USGS · Evaporation and the Water Cycle（据原文改写）",
+    "url": "https://www.usgs.gov/water-science-school/science/evaporation-and-water-cycle"
+  },
+  {
+    "id": "cycle-usgs-glaciers",
+    "wordId": "cycle",
+    "category": "新知",
+    "english": "Glaciers are part of the water **cycle**, even though their ice moves much more slowly than river water.",
+    "chinese": "冰川是水**循环**的一部分，尽管冰川中的冰移动得远比河水慢。",
+    "source": "USGS · Evaporation and the Water Cycle（据原文改写）",
+    "url": "https://www.usgs.gov/water-science-school/science/evaporation-and-water-cycle"
+  },
+  {
+    "id": "explore-nasa-moon-robots",
+    "wordId": "explore",
+    "category": "新知",
+    "english": "Scientists use robotic spacecraft to **explore** the Moon.",
+    "chinese": "科学家利用无人航天器**探索**月球。",
+    "source": "NASA Science · Moon Facts（据原文改写）",
+    "url": "https://science.nasa.gov/moon/facts/"
+  },
+  {
+    "id": "sunlight-nasa-phases",
+    "wordId": "sunlight",
+    "category": "新知",
+    "english": "As the Moon goes around Earth, different areas receive **sunlight** at different times.",
+    "chinese": "月球绕地球运行时，不同区域会在不同时间受到**阳光**照射。",
+    "source": "NASA Science · Moon Facts（据原文改写）",
+    "url": "https://science.nasa.gov/moon/facts/"
+  },
+  {
+    "id": "sunlight-usgs-ice",
+    "wordId": "sunlight",
+    "category": "新知",
+    "english": "Bright ice reflects **sunlight** better than darker surfaces.",
+    "chinese": "浅色冰面比深色表面更容易反射**阳光**。",
+    "source": "USGS · Evaporation and the Water Cycle（据原文改写）",
+    "url": "https://www.usgs.gov/water-science-school/science/evaporation-and-water-cycle"
   }
 ]
