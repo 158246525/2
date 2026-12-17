@@ -23,6 +23,8 @@ import kotlin.math.max
 /** Engineering candidate only: synthetic local fallback for the packaged, verified phoneme plans. */
 class SyntheticSpeechProvider : ContentProvider() {
     private val lock = Any()
+    private val letterCache = LinkedHashMap<Pair<Int, String>, FloatArray>()
+    private val letterBanks = mutableMapOf<Int, Map<String, FloatArray>>()
     private val app get() = requireNotNull(context).applicationContext
     private val bundle by lazy {
         JSONObject(app.assets.open("offline_voice/plans.json").bufferedReader().use { it.readText() })
@@ -61,19 +63,31 @@ class SyntheticSpeechProvider : ContentProvider() {
             val file = File.createTempFile("utterance", ".wav", dir)
             try {
                 if (plan.optBoolean("spelling")) {
-                    val chunks = (0 until phones.length()).map { i ->
-                        val output = render(sid, arrayOf(phones.getString(i).codePoints().toArray()))
-                        check(output.sampleRate == engine.sampleRate())
-                        output.samples
+                    val bank = letterBanks.getOrPut(sid) {
+                        runCatching {
+                            LetterSpeechBank.read(app.assets.open("offline_voice/letters-$sid.wrlb.gz"))
+                        }.getOrDefault(emptyMap())
                     }
-                    val spacing = max(1, (engine.sampleRate() * .14).toInt())
+                    if (bank.size == 26) android.util.Log.d("WordRecallLetters", "Using packaged 26-letter bank for speaker $sid")
+                    val sampleRate = if (bank.isNotEmpty()) 24_000 else engine.sampleRate()
+                    val chunks = (0 until phones.length()).map { i ->
+                        val phrase = phones.getString(i)
+                        val key = sid to phrase
+                        bank[phrase] ?: letterCache[key] ?: run {
+                            val output = render(sid, arrayOf(phrase.codePoints().toArray()))
+                            check(output.sampleRate == sampleRate && output.samples.isNotEmpty())
+                            if (letterCache.size >= 80) letterCache.remove(letterCache.keys.first())
+                            output.samples.also { letterCache[key] = it }
+                        }
+                    }
+                    val spacing = max(1, (sampleRate * .14).toInt())
                     val grouped = FloatArray(chunks.sumOf { it.size + spacing })
                     var cursor = 0
                     chunks.forEach { chunk ->
                         chunk.copyInto(grouped, cursor)
                         cursor += chunk.size + spacing
                     }
-                    writeWave(file, grouped, engine.sampleRate())
+                    writeWave(file, grouped, sampleRate)
                 } else {
                     val lines = Array(phones.length()) { i -> phones.getString(i).codePoints().toArray() }
                     val clipAudio = render(sid, lines)

@@ -97,4 +97,6 @@ with wave.open(sys.argv[1], "rb") as f:
     samples = array("h", f.readframes(f.getnframes()))
     assert len(samples) >= f.getframerate() / 10 and max(map(abs, samples)) > 300
 WAV
+adb logcat -d -s 'WordRecallLetters:D' '*:S' > "$tmp/letters.log"
+grep -q 'Using packaged 26-letter bank' "$tmp/letters.log"
 echo "Passed: offline foreground audio service played three queue positions with screen off and saved non-silent synthesized speech to app-private storage."
