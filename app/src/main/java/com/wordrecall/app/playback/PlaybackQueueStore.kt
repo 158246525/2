@@ -29,7 +29,8 @@ class PlaybackQueueStore(context: Context) {
                 .put("id", scheduled.word.id)
                 .put("cycle", scheduled.dueCycle)
                 .put("priority", scheduled.priority)
-                .put("review", scheduled.isReview))
+                .put("review", scheduled.isReview)
+                .put("example_index", scheduled.exampleIndex))
         }
         val root = JSONObject()
             .put("queue", entries)
@@ -51,7 +52,7 @@ class PlaybackQueueStore(context: Context) {
             for (i in 0 until source.length()) {
                 val item = source.getJSONObject(i)
                 val word = wordMap[item.getString("id")] ?: throw IllegalStateException("词库中不存在 ${item.optString("id")}")
-                restored.add(ScheduledWord(word, item.optInt("cycle"), item.optInt("priority"), item.optBoolean("review")))
+                restored.add(ScheduledWord(word, item.optInt("cycle"), item.optInt("priority"), item.optBoolean("review"), item.optInt("example_index")))
             }
             if (restored.isEmpty()) return null
             val queueIndex = root.optInt("queue_index").coerceIn(0, restored.lastIndex)

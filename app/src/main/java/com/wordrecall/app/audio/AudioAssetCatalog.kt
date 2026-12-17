@@ -28,11 +28,11 @@ class AudioAssetCatalog(private val context: Context) {
             StepKind.SPELLING -> english?.optString("spelling")
             StepKind.MEANING -> item.optJSONObject("zh")?.optString("definitions")
             StepKind.EXAMPLE -> item.optJSONArray("examples")?.let { examples ->
-                val index = (step.ordinal - 1).coerceIn(0, (examples.length() - 1).coerceAtLeast(0))
+                val index = step.exampleIndex
                 if (examples.length() == 0) null else examples.optJSONObject(index)?.optString(if (accent == Accent.US) "english" else "englishUk")
             }
             StepKind.TRANSLATION -> item.optJSONArray("examples")?.let { examples ->
-                val index = (step.ordinal - 1).coerceIn(0, (examples.length() - 1).coerceAtLeast(0))
+                val index = step.exampleIndex
                 if (examples.length() == 0) null else examples.optJSONObject(index)?.optString("chinese")
             }
             StepKind.RECALL -> null // silent media is selected by duration in the playback bridge

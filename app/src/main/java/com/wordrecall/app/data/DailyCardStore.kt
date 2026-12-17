@@ -6,6 +6,8 @@ import java.net.URI
 
 /** Daily cards are deliberately independent of the spoken exercise examples. */
 data class MarkedLine(val before: String, val focus: String, val after: String) {
+    internal fun normalizedText(): String = (before + focus + after).trim().lowercase().replace(Regex("\\s+"), " ")
+
     companion object {
         fun parse(marked: String): MarkedLine? {
             val parts = marked.split("**")
@@ -49,7 +51,7 @@ class DailyCardStore(context: Context) {
                 if (!runCatching { URI(url).run { scheme == "https" && !host.isNullOrBlank() && userInfo == null } }.getOrDefault(false)) continue
                 add(DailyCard(id, wordId, category, en, zh, source, url))
             }
-        }.distinctBy { it.id }
+        }.distinctBy { it.id }.distinctBy { it.wordId to it.english.normalizedText() }
     }
     private val byWord = cards.groupBy { it.wordId }
 

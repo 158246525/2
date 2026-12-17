@@ -55,6 +55,7 @@ adb shell svc wifi disable
 adb shell svc data disable
 # Device-only setup: keep the fresh emulator awake and dismiss its insecure test lock.
 adb shell settings put system screen_off_timeout 2147483647
+adb shell settings put secure anr_show_background 0
 adb shell locksettings set-disabled true
 adb shell wm size 1080x1920
 adb shell wm density 360
@@ -67,15 +68,27 @@ adb shell am start -W -n com.wordrecall.app/.MainActivity | tee "$tmp/launch.txt
 grep -q "^Status: ok" "$tmp/launch.txt"
 ui_ok=0
 for ((attempt=1; attempt<=8; attempt++)); do
+  # Fresh AOSP Launcher3 occasionally hangs during the initial graphics setup.
+  # Clear only that known emulator dialog, never a dialog from the app under test.
+  focus="$(timeout 8 adb shell dumpsys window | grep -m1 'mCurrentFocus' || true)"
+  if [[ "$focus" == *"Application Not Responding: com.android.launcher3"* ]]; then
+    echo "Recovering from emulator Launcher3 background ANR before inspecting the study screen."
+    adb shell am force-stop com.android.launcher3
+    adb shell input keyevent KEYCODE_BACK
+    adb shell am start -W -n com.wordrecall.app/.MainActivity
+    sleep 2
+  fi
   adb shell rm -f /sdcard/wordrecall-ui.xml
   if timeout 15 adb shell uiautomator dump /sdcard/wordrecall-ui.xml &&
      timeout 8 adb pull /sdcard/wordrecall-ui.xml "$tmp/screen.xml" >/dev/null &&
      python3 - "$tmp/screen.xml" <<'PY2'
 import sys
 from xml.etree import ElementTree
-words = {node.attrib.get("text") for node in ElementTree.parse(sys.argv[1]).iter("node")}
+nodes = list(ElementTree.parse(sys.argv[1]).iter("node"))
+words = {node.attrib.get("text") for node in nodes if node.attrib.get("package") == "com.wordrecall.app"}
 required = {"开始学习", "收藏", "内容", "设置", "本次学习"}
-assert required <= words, f"Missing expected UI labels: {required - words}"
+packages = {node.attrib.get("package") for node in nodes}
+assert required <= words, f"Missing expected UI labels: {required - words}; UI packages: {packages}"
 PY2
   then
     ui_ok=1

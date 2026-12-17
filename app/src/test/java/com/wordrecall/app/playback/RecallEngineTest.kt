@@ -41,6 +41,18 @@ class RecallEngineTest {
         assertEquals(listOf(sample, bank[1]), eligibleVocabulary(bank, "gaokao", mastered, learned, false))
     }
 
+    @Test fun repeatsOneExampleAndItsTranslationBeforeRotatingAtReview() {
+        val entry = sample.copy(examples = List(3) { Example("Example $it.", "例句$it", "source") })
+        val engine = RecallEngine(RecallSettings())
+        val queue = engine.interleave(listOf(entry))
+        assertEquals(listOf(0, 1, 2), queue.map { it.exampleIndex })
+        queue.forEachIndexed { index, scheduled ->
+            val selected = engine.stepsFor(scheduled).filter { it.kind == StepKind.EXAMPLE || it.kind == StepKind.TRANSLATION }
+            assertEquals(listOf(StepKind.EXAMPLE, StepKind.TRANSLATION, StepKind.EXAMPLE), selected.map { it.kind })
+            assertEquals(listOf(index, index, index), selected.map { it.exampleIndex })
+        }
+    }
+
     @Test fun interleavingRevisitsEarlierWords() {
         val words = listOf(sample, sample.copy(id="ability", word="ability"), sample.copy(id="able", word="able"), sample.copy(id="about", word="about"))
         val queue = RecallEngine(RecallSettings()).interleave(words)

@@ -45,7 +45,7 @@ for attempt in $(seq 1 20); do
   sleep 1
 done
 if [[ "$started" != 1 ]]; then adb logcat -d -b crash; cat "$tmp/playback.log"; exit 1; fi
-adb shell input keyevent KEYCODE_HOME
+adb shell am start -a android.settings.SETTINGS >/dev/null
 adb shell input keyevent KEYCODE_SLEEP
 sleep 2
 screen_off() {

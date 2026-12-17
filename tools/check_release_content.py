@@ -74,6 +74,7 @@ def run(apk):
         bad_rows |= words.keys() - by_id.keys()
 
         seen = set()
+        seen_text = set()
         invalid = []
         totals = Counter()
         categories = Counter()
@@ -94,7 +95,12 @@ def run(apk):
                 or not link.hostname or link.username is not None or cat not in CATEGORIES):
                 invalid.append(ident)
                 continue
+            normalized = (wid, " ".join("".join(en).casefold().split()))
+            if normalized in seen_text:
+                invalid.append(ident)
+                continue
             seen.add(ident)
+            seen_text.add(normalized)
             totals[wid] += 1
             categories[cat] += 1
         short = sorted(w for w in words if totals[w] < 2)

@@ -129,7 +129,7 @@ private fun LearningApp(words: List<WordEntry>) {
         }.copy(stageOrder = sessionStageOrder)
     }
     val engine = remember(settings) { RecallEngine(settings) }
-    val steps = remember(current, engine) { current?.let { engine.stepsFor(it.word) }.orEmpty() }
+    val steps = remember(current, engine) { current?.let(engine::stepsFor).orEmpty() }
     val step = steps.getOrNull(stepIndex)
     LaunchedEffect(words) {
         queueStore.restore(words)?.let { saved ->
@@ -276,8 +276,8 @@ private fun LearningApp(words: List<WordEntry>) {
                                 when (step?.kind) {
                                     StepKind.SPELLING -> Text(current.word.word.uppercase().toCharArray().joinToString(" · "), color = Color.White, fontSize = 19.sp)
                                     StepKind.MEANING -> Text(current.word.definitions.joinToString("；") { "${it.partOfSpeech} ${it.meaning}" }, color = Color.White, fontSize = 17.sp)
-                                    StepKind.EXAMPLE -> Text(current.word.examples.getOrNull((step?.ordinal ?: 1) - 1)?.english.orEmpty(), color = Color.White, fontSize = 15.sp)
-                                    StepKind.TRANSLATION -> Text(current.word.examples.getOrNull((step?.ordinal ?: 1) - 1)?.chinese.orEmpty(), color = Color.White, fontSize = 15.sp)
+                                    StepKind.EXAMPLE -> Text(current.word.examples.getOrNull(step?.exampleIndex ?: 0)?.english.orEmpty(), color = Color.White, fontSize = 15.sp)
+                                    StepKind.TRANSLATION -> Text(current.word.examples.getOrNull(step?.exampleIndex ?: 0)?.chinese.orEmpty(), color = Color.White, fontSize = 15.sp)
                                     StepKind.RECALL -> Text("试着在心里回忆词义，几秒后继续播放。", color = Muted, fontSize = 14.sp)
                                     else -> Text(current.word.word, color = Color.White, fontSize = 22.sp)
                                 }
@@ -287,7 +287,7 @@ private fun LearningApp(words: List<WordEntry>) {
                             OutlinedButton(
                                 onClick = {
                                     if (stepIndex > 0) moveTo(queueIndex, stepIndex - 1)
-                                    else if (queueIndex > 0) moveTo(queueIndex - 1, engine.stepsFor(queue[queueIndex - 1].word).lastIndex)
+                                    else if (queueIndex > 0) moveTo(queueIndex - 1, engine.stepsFor(queue[queueIndex - 1]).lastIndex)
                                 },
                                 enabled = queueIndex > 0 || stepIndex > 0,
                             ) { Text("上一步") }

@@ -24,7 +24,7 @@ internal fun chooseVocabulary(
     available: List<WordEntry>, count: Int, shuffle: Boolean, random: Random = Random.Default,
 ): List<WordEntry> = (if (shuffle) available.shuffled(random) else available).take(count.coerceAtLeast(0))
 
-data class PlaybackStep(val kind: StepKind, val ordinal: Int = 1)
+data class PlaybackStep(val kind: StepKind, val ordinal: Int = 1, val exampleIndex: Int = 0)
 data class PlaybackCursor(val wordId: String, val stepIndex: Int, val cycle: Int)
 data class RecallSettings(
     val accent: Accent = Accent.US,
@@ -36,12 +36,14 @@ data class RecallSettings(
     val recallPauseMillis: Long = 2500,
     val stageOrder: List<PlaybackStage> = PlaybackStage.entries
 )
-data class ScheduledWord(val word: WordEntry, val dueCycle: Int, val priority: Int = 0, val isReview: Boolean = false)
+data class ScheduledWord(val word: WordEntry, val dueCycle: Int, val priority: Int = 0, val isReview: Boolean = false, val exampleIndex: Int = 0)
 data class RecallGrade(val correct: Boolean, val confidence: Int)
 data class ReviewState(val intervalCycles: Int = 2, val failures: Int = 0, val successes: Int = 0)
 
 class RecallEngine(private val settings: RecallSettings) {
-    fun stepsFor(word: WordEntry): List<PlaybackStep> = buildList {
+    fun stepsFor(scheduled: ScheduledWord): List<PlaybackStep> = stepsFor(scheduled.word, scheduled.exampleIndex)
+
+    fun stepsFor(word: WordEntry, exampleIndex: Int = 0): List<PlaybackStep> = buildList {
         val repeats = settings.wordRepeats.coerceIn(1, 5)
         for (stage in settings.stageOrder) when (stage) {
             PlaybackStage.WORD -> repeat(repeats) { add(PlaybackStep(StepKind.WORD, it + 1)) }
@@ -51,9 +53,12 @@ class RecallEngine(private val settings: RecallSettings) {
             }
             PlaybackStage.MEANING -> if (settings.meaningEnabled) add(PlaybackStep(StepKind.MEANING))
             PlaybackStage.EXAMPLES -> if (settings.examplesEnabled && word.examples.isNotEmpty()) {
-                add(PlaybackStep(StepKind.EXAMPLE, 1))
-                add(PlaybackStep(StepKind.TRANSLATION, 1))
-                repeat(settings.exampleRepeats.coerceIn(1, 3) - 1) { add(PlaybackStep(StepKind.EXAMPLE, it + 2)) }
+                val selected = exampleIndex.mod(word.examples.size)
+                add(PlaybackStep(StepKind.EXAMPLE, exampleIndex = selected))
+                add(PlaybackStep(StepKind.TRANSLATION, exampleIndex = selected))
+                repeat(settings.exampleRepeats.coerceIn(1, 3) - 1) {
+                    add(PlaybackStep(StepKind.EXAMPLE, ordinal = it + 2, exampleIndex = selected))
+                }
             }
         }
         add(PlaybackStep(StepKind.RECALL))
@@ -69,8 +74,8 @@ class RecallEngine(private val settings: RecallSettings) {
             // Two spaced retrievals per word: weak words return sooner and receive higher priority.
             val firstInterval = if (weak) 1 else 3
             val secondInterval = if (weak) 3 else 7
-            result += ScheduledWord(word, index + firstInterval, if (weak) 4 else 2, isReview = true)
-            result += ScheduledWord(word, index + secondInterval, if (weak) 3 else 1, isReview = true)
+            result += ScheduledWord(word, index + firstInterval, if (weak) 4 else 2, isReview = true, exampleIndex = 1)
+            result += ScheduledWord(word, index + secondInterval, if (weak) 3 else 1, isReview = true, exampleIndex = 2)
         }
         return result.sortedWith(compareBy<ScheduledWord> { it.dueCycle }.thenByDescending { it.priority }.thenBy { item -> words.indexOfFirst { w -> w.id == item.word.id } })
     }

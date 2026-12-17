@@ -115,5 +115,113 @@
     "chinese": "歌唱吧，**天国**的众民",
     "source": "《O Come, All Ye Faithful》· 1892 年圣诗集第 49 首",
     "url": "https://hymnary.org/hymn/HRGC1892/49"
+  },
+  {
+    "id": "honest-hamlet-world",
+    "wordId": "honest",
+    "english": "None, my lord, but that the world’s grown **honest**.",
+    "chinese": "没什么，大人，只是世人如今都变得**诚实**了。",
+    "source": "莎士比亚《哈姆雷特》第二幕第二场 · 罗森格兰茨",
+    "url": "https://www.gutenberg.org/ebooks/1524",
+    "category": "台词"
+  },
+  {
+    "id": "heaven-hamlet-between",
+    "wordId": "heaven",
+    "english": "What should such fellows as I do crawling between earth and **heaven**?",
+    "chinese": "像我这样的人，何必在大地和**苍天**之间爬行？",
+    "source": "莎士比亚《哈姆雷特》第三幕第一场 · 哈姆雷特",
+    "url": "https://www.gutenberg.org/ebooks/1524",
+    "category": "台词"
+  },
+  {
+    "id": "anxious-republic-proceed",
+    "wordId": "anxious",
+    "english": "I have reflected, said Adeimantus, and am **anxious** that you should proceed.",
+    "chinese": "阿得曼托斯说：我想过了，也**急切**地盼着你继续讲下去。",
+    "source": "柏拉图《理想国》· Jowett 第三版英译",
+    "url": "https://www.gutenberg.org/ebooks/55201",
+    "category": "哲学"
+  },
+  {
+    "id": "abstract-republic-justice",
+    "wordId": "abstract",
+    "english": "The ideal in the book includes human relationships, not just **abstract** justice.",
+    "chinese": "书中的理想国不只讲**抽象**的正义，也考虑人与人之间的关系。",
+    "source": "柏拉图《理想国》· Jowett 第三版英译（据原文改写） · Jowett 译本导言",
+    "url": "https://www.gutenberg.org/ebooks/55201",
+    "category": "哲学"
+  },
+  {
+    "id": "accurate-republic-memory",
+    "wordId": "accurate",
+    "english": "Socrates tells his companion that his memory of the discussion about music is **accurate**.",
+    "chinese": "苏格拉底说，对方对音乐话题的回忆很**准确**。",
+    "source": "柏拉图《理想国》· Jowett 第三版英译（据原文改写） · 哲学对话",
+    "url": "https://www.gutenberg.org/ebooks/55201",
+    "category": "哲学"
+  },
+  {
+    "id": "admit-republic-opinion",
+    "wordId": "admit",
+    "english": "Socrates asks whether they **admit** that opinion exists.",
+    "chinese": "苏格拉底问，他们是否**承认**意见这种东西存在。",
+    "source": "柏拉图《理想国》· Jowett 第三版英译（据原文改写） · 哲学对话",
+    "url": "https://www.gutenberg.org/ebooks/55201",
+    "category": "哲学"
+  },
+  {
+    "id": "advantage-republic-justice",
+    "wordId": "advantage",
+    "english": "Socrates asks whether a just person seeks an **advantage** over another just person.",
+    "chinese": "苏格拉底问，公正的人是否想比另一个公正的人多占一点**便宜**。",
+    "source": "柏拉图《理想国》· Jowett 第三版英译（据原文改写） · 哲学对话",
+    "url": "https://www.gutenberg.org/ebooks/55201",
+    "category": "哲学"
+  },
+  {
+    "id": "affect-republic-welfare",
+    "wordId": "affect",
+    "english": "One way to judge a policy is to ask how it will **affect** human happiness.",
+    "chinese": "评判一项政策，可以先问它会怎样**影响**人们的幸福。",
+    "source": "柏拉图《理想国》· Jowett 第三版英译（据原文改写） · Jowett 译本导言",
+    "url": "https://www.gutenberg.org/ebooks/55201",
+    "category": "哲学"
+  },
+  {
+    "id": "approach-republic-art",
+    "wordId": "approach",
+    "english": "The translator points to Book III as an **approach** to a theory of art.",
+    "chinese": "译者认为，第三卷提供了一条理解艺术理论的**途径**。",
+    "source": "柏拉图《理想国》· Jowett 第三版英译（据原文改写） · Jowett 译本导言",
+    "url": "https://www.gutenberg.org/ebooks/55201",
+    "category": "哲学"
+  },
+  {
+    "id": "argue-republic-good-friends",
+    "wordId": "argue",
+    "english": "Socrates asks whether his companion would **argue** that good people are friends and bad people are enemies.",
+    "chinese": "苏格拉底问，对方是不是想**主张**善人是朋友、恶人是敌人。",
+    "source": "柏拉图《理想国》· Jowett 第三版英译（据原文改写） · 哲学对话",
+    "url": "https://www.gutenberg.org/ebooks/55201",
+    "category": "哲学"
+  },
+  {
+    "id": "assume-republic-beds",
+    "wordId": "assume",
+    "english": "To start his discussion of imitation, Socrates asks his listeners to **assume** the existence of beds and tables.",
+    "chinese": "在讨论模仿时，苏格拉底请听众先**假定**床和桌子存在。",
+    "source": "柏拉图《理想国》· Jowett 第三版英译（据原文改写） · 哲学对话",
+    "url": "https://www.gutenberg.org/ebooks/55201",
+    "category": "哲学"
+  },
+  {
+    "id": "aware-republic-soul",
+    "wordId": "aware",
+    "english": "Socrates asks whether his listener is **aware** that he considers the soul immortal.",
+    "chinese": "苏格拉底问对方是否**知道**，他认为灵魂是不朽的。",
+    "source": "柏拉图《理想国》· Jowett 第三版英译（据原文改写） · 哲学对话",
+    "url": "https://www.gutenberg.org/ebooks/55201",
+    "category": "哲学"
   }
 ]
