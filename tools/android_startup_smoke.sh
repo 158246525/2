@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Verify the debug APK launches and exposes the Chinese study controls without network.
+set -euo pipefail
+if [[ ! -c /dev/kvm ]]; then
+  echo "This CI host has no KVM; offline startup test did not run." >&2
+  exit 1
+fi
+if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+  sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+fi
+avd=wordrecall_api35
+printf "no\n" | avdmanager create avd --force --name "$avd" --package "system-images;android-35;default;x86_64"
+tmp="$(mktemp -d)"
+emulator -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
+emu=$!
+cleanup() {
+  if [[ "$?" -ne 0 ]]; then
+    tail -80 "$tmp/emulator.log" >&2 || true
+    timeout 15 adb logcat -d -b crash >&2 || true
+  fi
+  kill "$emu" 2>/dev/null || true
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+booted=0
+for ((attempt=0; attempt<100; attempt++)); do
+  kill -0 "$emu"
+  if [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then
+    booted=1
+    break
+  fi
+  sleep 3
+done
+test "$booted" = 1
+adb shell svc wifi disable
+adb shell svc data disable
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb install app/build/outputs/apk/debug/app-debug.apk
+adb logcat -c
+adb shell am start -W -n com.wordrecall.app/.MainActivity | tee "$tmp/launch.txt"
+grep -q "^Status: ok" "$tmp/launch.txt"
+adb shell uiautomator dump /sdcard/wordrecall-ui.xml
+adb pull /sdcard/wordrecall-ui.xml "$tmp/screen.xml"
+python3 - "$tmp/screen.xml" <<'PY'
+import sys
+from xml.etree import ElementTree
+words = {node.attrib.get("text") for node in ElementTree.parse(sys.argv[1]).iter("node")}
+assert {"开始学习", "收藏", "内容", "设置"} <= words, words
+assert "本次学习" in words, words
+PY
+adb logcat -d -b crash > "$tmp/crash.log"
+if grep -q "Process: com.wordrecall.app" "$tmp/crash.log"; then cat "$tmp/crash.log" >&2; exit 1; fi
+echo "Passed: clean install and visible Chinese study UI while Wi-Fi and cellular data were disabled."

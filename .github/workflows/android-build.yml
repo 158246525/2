@@ -8,6 +8,7 @@ on:
       - 'app/**'
       - '*.gradle.kts'
       - 'gradle.properties'
+      - 'tools/android_startup_smoke.sh'
       - '.github/workflows/android-build.yml'
 
 permissions:
@@ -35,7 +36,7 @@ jobs:
       - name: Install Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools emulator system-images;android-35;default;x86_64'
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v6
@@ -54,6 +55,10 @@ jobs:
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
           sha256sum app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Verify clean offline startup on Android 15 emulator
+        shell: bash
+        run: bash tools/android_startup_smoke.sh
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
