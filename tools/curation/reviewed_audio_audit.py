@@ -8,6 +8,7 @@ import unicodedata
 import numpy as np
 import sherpa_onnx as so
 from opencc import OpenCC
+from pypinyin import Style, lazy_pinyin
 
 zh_simplify=OpenCC("t2s")
 
@@ -69,7 +70,7 @@ for w in a.word:
     zh=''.join(t['txt'] for t in q['quoteCnParts'])
     for path,txt,lang in ((files['english'],en,'en'),(files['englishUk'],en,'en'),(files['chinese'],zh,'zh')):
         plan=plans[path]
-        cfg=so.GenerationConfig();cfg.sid=plan['sid'];cfg.speed=.95
+        cfg=so.GenerationConfig();cfg.sid=plan['sid'];cfg.speed=.94
         cfg.phoneme_codepoints=[[ord(c) for c in chunk] for chunk in plan['phones']]
         clip=tts.generate(text='',config=cfg)
         raw=np.asarray(clip.samples,dtype=np.float32)
@@ -79,6 +80,10 @@ for w in a.word:
         recog.decode_stream(s)
         expected=normalized(txt,lang); got=normalized(s.result.text.strip(),lang)
         assert expected
-        out.append(dict(path=path,reference=txt,asr=s.result.text.strip(),errors=distance(expected,got),units=len(expected),seconds=round(len(raw)/clip.sample_rate,2)))
-        print(json.dumps(out[-1],ensure_ascii=False),flush=True)
+        row=dict(path=path,reference=txt,asr=s.result.text.strip(),errors=distance(expected,got),units=len(expected),seconds=round(len(raw)/clip.sample_rate,2))
+        if lang=='zh':
+            pinyin=lambda letters:lazy_pinyin(''.join(letters),style=Style.TONE3,neutral_tone_with_five=True)
+            row['pinyin_errors']=distance(pinyin(expected),pinyin(got))
+        out.append(row)
+        print(json.dumps(row,ensure_ascii=False),flush=True)
         a.output.write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
