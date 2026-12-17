@@ -3,16 +3,15 @@ package com.wordrecall.app.audio
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.zip.GZIPInputStream
 
 /** The 26 audible letter names for one voice, encoded as 24 kHz signed PCM. */
 internal object LetterSpeechBank {
     fun read(stream: InputStream): Map<String, FloatArray> = stream.use {
-        val data = GZIPInputStream(it).use { zipped ->
+        val data = run {
             val out = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(16_384)
             while (true) {
-                val n = zipped.read(buffer)
+                val n = it.read(buffer)
                 if (n < 0) break
                 check(out.size() + n <= 5 * 1024 * 1024)
                 out.write(buffer, 0, n)

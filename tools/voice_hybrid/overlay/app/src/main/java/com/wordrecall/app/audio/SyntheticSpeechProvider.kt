@@ -65,10 +65,13 @@ class SyntheticSpeechProvider : ContentProvider() {
                 if (plan.optBoolean("spelling")) {
                     val bank = letterBanks.getOrPut(sid) {
                         runCatching {
-                            LetterSpeechBank.read(app.assets.open("offline_voice/letters-$sid.wrlb.gz"))
-                        }.getOrDefault(emptyMap())
+                            LetterSpeechBank.read(app.assets.open("offline_voice/letters-$sid.wrlb"))
+                        }.getOrElse { failure ->
+                            android.util.Log.w("WordRecallLetters", "Unable to read packaged letter bank for speaker $sid", failure)
+                            emptyMap()
+                        }
                     }
-                    if (bank.size == 26) android.util.Log.d("WordRecallLetters", "Using packaged 26-letter bank for speaker $sid")
+                    if (bank.size == 26 && (0 until phones.length()).all { bank.containsKey(phones.getString(it)) }) android.util.Log.d("WordRecallLetters", "Using packaged 26-letter bank for speaker $sid")
                     val sampleRate = if (bank.isNotEmpty()) 24_000 else engine.sampleRate()
                     val chunks = (0 until phones.length()).map { i ->
                         val phrase = phones.getString(i)

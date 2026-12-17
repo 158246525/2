@@ -86,9 +86,13 @@ exposed = [key for key, row in json.loads(stats.text).items() if row.get("exposu
 assert len(exposed) >= 2, exposed
 PY2
 adb shell run-as com.wordrecall.ttshybrid ls cache/synthetic_speech_v1 > "$tmp/files.txt"
-count="$(grep -Ec '^[a-f0-9]{64}[.]wav' "$tmp/files.txt" || true)"
-if (( count < 5 )); then echo "Expected at least five completed voice clips, found $count"; cat "$tmp/files.txt"; exit 1; fi
-wave="$(tr -d '\r' < "$tmp/files.txt" | grep -m1 -E '^[a-f0-9]{64}[.]wav
+sed 's/\r$//' "$tmp/files.txt" | grep -E '^[a-f0-9]{64}[.]wav$' > "$tmp/wavs.txt" || true
+if (( $(wc -l < "$tmp/wavs.txt") < 9 )); then
+  echo "Expected at least nine completed voice clips"
+  cat "$tmp/files.txt"
+  exit 1
+fi
+IFS= read -r wave < "$tmp/wavs.txt"
 adb exec-out run-as com.wordrecall.ttshybrid cat "cache/synthetic_speech_v1/$wave" > "$tmp/v.wav"
 python3 - "$tmp/v.wav" <<'WAV'
 from array import array
@@ -100,19 +104,9 @@ with wave.open(sys.argv[1], "rb") as f:
     assert len(samples) >= f.getframerate() / 10 and max(map(abs, samples)) > 300
 WAV
 adb logcat -d -s 'WordRecallLetters:D' '*:S' > "$tmp/letters.log"
-grep -q 'Using packaged 26-letter bank' "$tmp/letters.log" || { echo 'No packaged letter-bank usage found'; cat "$tmp/letters.log"; exit 1; }
-echo "Passed: offline foreground audio service played three queue positions with screen off and saved non-silent synthesized speech to app-private storage."
-)"
-adb exec-out run-as com.wordrecall.ttshybrid cat "cache/synthetic_speech_v1/$wave" > "$tmp/v.wav"
-python3 - "$tmp/v.wav" <<'WAV'
-from array import array
-import sys
-import wave
-with wave.open(sys.argv[1], "rb") as f:
-    assert f.getframerate() >= 16000 and f.getsampwidth() == 2
-    samples = array("h", f.readframes(f.getnframes()))
-    assert len(samples) >= f.getframerate() / 10 and max(map(abs, samples)) > 300
-WAV
-adb logcat -d -s 'WordRecallLetters:D' '*:S' > "$tmp/letters.log"
-grep -q 'Using packaged 26-letter bank' "$tmp/letters.log"
+if ! grep -q 'Using packaged 26-letter bank' "$tmp/letters.log"; then
+  echo "No full spelling clip used the packaged letter bank"
+  cat "$tmp/letters.log"
+  exit 1
+fi
 echo "Passed: offline foreground audio service played three queue positions with screen off and saved non-silent synthesized speech to app-private storage."

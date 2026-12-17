@@ -9,6 +9,11 @@ sed -i 's/com.wordrecall.ttsproof/com.wordrecall.ttshybrid/' "$target/app/build.
 rm -f "$target/app/src/main/java/com/wordrecall/app/ModelProofActivity.kt"
 gzip -dc tools/voice_hybrid/words.json.gz > "$target/app/src/main/assets/data/words.json"
 gzip -dc tools/voice_hybrid/plans.json.gz > "$target/app/src/main/assets/offline_voice/plans.json"
+for sid in 0 2; do
+  bank="$target/app/src/main/assets/offline_voice/letters-$sid.wrlb"
+  gzip -dc "$bank.gz" > "$bank"
+  rm "$bank.gz"
+done
 python3 - "$target" <<'PY2'
 from pathlib import Path
 import hashlib
