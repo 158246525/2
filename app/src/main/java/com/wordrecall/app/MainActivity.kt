@@ -1,0 +1,426 @@
+package com.wordrecall.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wordrecall.app.data.WordCatalog
+import com.wordrecall.app.data.WordEntry
+import com.wordrecall.app.data.LearningProgressStore
+import com.wordrecall.app.data.EssayStore
+import com.wordrecall.app.data.LocalBackup
+import com.wordrecall.app.audio.AudioAssetCatalog
+import com.wordrecall.app.audio.LearningAudioBridge
+import com.wordrecall.app.playback.*
+
+private val Night = Color(0xFF0B1220)
+private val Panel = Color(0xFF151F31)
+private val Mint = Color(0xFF55D6BE)
+private val Muted = Color(0xFF9BAAC0)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val words = assets.open("data/words.json").bufferedReader().use { WordCatalog.parse(it.readText()) }
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Mint, background = Night, surface = Panel)) {
+                LearningApp(words)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LearningApp(words: List<WordEntry>) {
+    var accent by remember { mutableStateOf(Accent.US) }
+    var mode by remember { mutableStateOf("高频记忆") }
+    var count by remember { mutableIntStateOf(30) }
+    var category by remember { mutableStateOf("gaokao") }
+    var tab by remember { mutableStateOf("开始学习") }
+    var queue by remember { mutableStateOf(emptyList<ScheduledWord>()) }
+    var queueIndex by remember { mutableIntStateOf(0) }
+    var stepIndex by remember { mutableIntStateOf(0) }
+    var paused by remember { mutableStateOf(true) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val progressStore = remember(context) { LearningProgressStore(context) }
+    val queueStore = remember(context) { PlaybackQueueStore(context) }
+    var restoreAttempted by remember { mutableStateOf(false) }
+    var mastered by remember { mutableStateOf(progressStore.masteredIds()) }
+    var favorites by remember { mutableStateOf(progressStore.favoriteIds()) }
+    var audioNotice by remember { mutableStateOf("就绪") }
+    var restartPlaybackToken by remember { mutableIntStateOf(0) }
+    val essayStore = remember(context) { EssayStore(context) }
+    val backupStore = remember(context) { LocalBackup(context) }
+    var essays by remember { mutableStateOf(essayStore.all()) }
+    var essayTitle by remember { mutableStateOf("") }
+    var essayText by remember { mutableStateOf("") }
+    var contentTab by remember { mutableStateOf("已掌握") }
+    var selectedEssayId by remember { mutableStateOf<String?>(null) }
+    var selectedSentence by remember { mutableIntStateOf(0) }
+    var settingsNotice by remember { mutableStateOf("学习数据仅保存在本机") }
+    val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching {
+            (context.contentResolver.openOutputStream(uri) ?: error("无法创建备份文件")).bufferedWriter().use { it.write(backupStore.exportString()) }
+            settingsNotice = "备份已导出。请妥善保存 JSON 文件。"
+        }.onFailure { settingsNotice = "导出失败：${it.message}" }
+    }
+    val importBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("无法读取文件")
+            backupStore.importString(raw)
+            mastered = progressStore.masteredIds()
+            favorites = progressStore.favoriteIds()
+            essays = essayStore.all()
+            settingsNotice = "备份已导入，学习记录和作文已恢复。"
+        }.onFailure { settingsNotice = "导入失败：${it.message}" }
+    }
+
+    val available = remember(words, category, mastered) { words.filter { it.category == category && it.id !in mastered } }
+    val current = queue.getOrNull(queueIndex)
+    LaunchedEffect(queueIndex, current?.word?.id) {
+        current?.let { progressStore.recordExposure(it.word.id) }
+    }
+    val settings = remember(accent, mode) {
+        when (mode) {
+            "强化训练" -> RecallSettings(accent = accent, wordRepeats = 3, exampleRepeats = 2, recallPauseMillis = 3500)
+            "快速浏览" -> RecallSettings(accent = accent, wordRepeats = 1, spellingEnabled = false, meaningEnabled = true, examplesEnabled = true, exampleRepeats = 1, recallPauseMillis = 1000)
+            else -> RecallSettings(accent = accent)
+        }
+    }
+    val engine = remember(settings) { RecallEngine(settings) }
+    val steps = remember(current, engine) { current?.let { engine.stepsFor(it.word) }.orEmpty() }
+    val step = steps.getOrNull(stepIndex)
+    LaunchedEffect(engine, words) {
+        if (!restoreAttempted) {
+            val saved = queueStore.restore(words, engine)
+            if (saved != null) {
+                queue = saved.queue
+                queueIndex = saved.queueIndex
+                stepIndex = saved.stepIndex
+                paused = true
+            }
+            restoreAttempted = true
+        }
+    }
+    LaunchedEffect(queue, queueIndex, stepIndex, restoreAttempted) {
+        if (restoreAttempted) queueStore.save(queue, queueIndex, stepIndex)
+    }
+    val audioBridge = remember(context) {
+        LearningAudioBridge(
+            context = context,
+            catalog = AudioAssetCatalog(context),
+            onMissingAsset = { missing -> audioNotice = "离线音频缺失：$missing" },
+            onPlayerError = { error -> paused = true; audioNotice = "播放异常：$error" }
+        )
+    }
+    DisposableEffect(audioBridge) { onDispose { audioBridge.release() } }
+
+    // Automatically execute each step in order. A missing asset stops the session visibly;
+    // it is never silently skipped and no system/network TTS fallback is used.
+    LaunchedEffect(queue, queueIndex, stepIndex, restartPlaybackToken) {
+        val scheduled = queue.getOrNull(queueIndex)
+        val activeStep = scheduled?.let { engine.stepsFor(it.word).getOrNull(stepIndex) }
+        if (!paused && scheduled != null && activeStep != null) {
+            val started = audioBridge.play(
+                word = scheduled.word,
+                step = activeStep,
+                accent = accent,
+                recallMillis = settings.recallPauseMillis,
+                onStepEnded = {
+                    if (stepIndex < engine.stepsFor(scheduled.word).lastIndex) {
+                        stepIndex += 1
+                    } else if (queueIndex < queue.lastIndex) {
+                        queueIndex += 1
+                        stepIndex = 0
+                    } else {
+                        queue = emptyList()
+                        queueIndex = 0
+                        stepIndex = 0
+                        paused = true
+                        queueStore.clear()
+                        audioNotice = "本轮队列已完成。"
+                    }
+                }
+            )
+            if (started) {
+                audioNotice = if (activeStep.kind == StepKind.RECALL) "主动回忆计时中" else "正在自动播放：${stepLabel(activeStep)}"
+            } else {
+                paused = true
+            }
+        }
+    }
+
+    Surface(Modifier.fillMaxSize(), color = Night) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("高频英语  /  离线学习", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                when (tab) {
+                    "开始学习" -> Column(
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) { if (current == null) {
+                        Text("开始学习", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                        Text("让重复有节奏，让记忆真正留下。", color = Muted, fontSize = 14.sp)
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
+                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("本次学习", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("本地词库  ${words.size} 词 · 未掌握 ${available.size} 词", color = Muted, fontSize = 13.sp)
+                                Text("词库范围", color = Color.White)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(selected = category == "gaokao", onClick = { category = "gaokao" }, label = { Text("高考词汇") })
+                                    FilterChip(selected = category == "cet4", onClick = { category = "cet4" }, label = { Text("四级核心") })
+                                }
+                                Text("本次数量：$count", color = Color.White)
+                                Slider(value = count.toFloat(), onValueChange = { count = it.toInt() }, valueRange = 10f..100f, steps = 8)
+                                Text("记忆模式", color = Color.White)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("高频记忆", "强化训练", "快速浏览").forEach { item -> FilterChip(selected = mode == item, onClick = { mode = item }, label = { Text(item, fontSize = 11.sp) }) }
+                                }
+                                Text("英文音色", color = Color.White)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(selected = accent == Accent.US, onClick = { accent = Accent.US }, label = { Text("美式 US") })
+                                    FilterChip(selected = accent == Accent.UK, onClick = { accent = Accent.UK }, label = { Text("英式 UK") })
+                                }
+                                Button(onClick = {
+                                    val chosen = available.shuffled().take(count)
+                                    queue = engine.interleave(chosen, progressStore.weakWordIds())
+                                    queueIndex = 0; stepIndex = 0; paused = false
+                                }, enabled = available.isNotEmpty(), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("生成学习队列 · ${minOf(count, available.size)} 词") }
+                                Text("播放策略：首次学习后穿插旧词复现；薄弱词可提高复现频率。", color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                    } else {
+                        Text("高频记忆训练", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("队列 ${queueIndex + 1} / ${queue.size}", color = Muted, fontSize = 12.sp)
+                            Text(if (current.isReview) "间隔复现" else "首次学习", color = Mint, fontSize = 12.sp)
+                        }
+                        LinearProgressIndicator(progress = { (queueIndex + 1).toFloat() / queue.size.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), color = Mint)
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(current.word.word, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                                Text(current.word.phonetic, color = Muted, fontSize = 16.sp)
+                                Text(current.word.definitions.joinToString("  ·  ") { "${it.partOfSpeech} ${it.meaning}" }, color = Color(0xFFDCE6F5), fontSize = 15.sp)
+                                Divider(color = Color(0xFF2A3950))
+                                Text(step?.let { stepLabel(it) } ?: "本词完成", color = Mint, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                                Text("步骤 ${stepIndex + 1} / ${steps.size}", color = Muted, fontSize = 12.sp)
+                                when (step?.kind) {
+                                    StepKind.SPELLING -> Text(current.word.word.uppercase().toCharArray().joinToString(" · "), color = Color.White, fontSize = 19.sp)
+                                    StepKind.MEANING -> Text(current.word.definitions.joinToString("；") { "${it.partOfSpeech} ${it.meaning}" }, color = Color.White, fontSize = 17.sp)
+                                    StepKind.EXAMPLE -> Text(current.word.examples.getOrNull((step?.ordinal ?: 1) - 1)?.english.orEmpty(), color = Color.White, fontSize = 15.sp)
+                                    StepKind.TRANSLATION -> Text(current.word.examples.getOrNull((step?.ordinal ?: 1) - 1)?.chinese.orEmpty(), color = Color.White, fontSize = 15.sp)
+                                    StepKind.RECALL -> Text("试着在心里回忆词义，几秒后继续播放。", color = Muted, fontSize = 14.sp)
+                                    else -> Text(current.word.word, color = Color.White, fontSize = 22.sp)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(onClick = { audioBridge.stop(); if (stepIndex > 0) stepIndex-- else if (queueIndex > 0) { queueIndex--; stepIndex = engine.stepsFor(queue[queueIndex].word).lastIndex } }, enabled = queueIndex > 0 || stepIndex > 0) { Text("上一步") }
+                            Button(onClick = {
+                                if (paused) {
+                                    paused = false
+                                    if (audioBridge.hasCurrentMedia()) audioBridge.resume()
+                                    else restartPlaybackToken += 1
+                                } else {
+                                    audioBridge.pause()
+                                    paused = true
+                                }
+                            }, shape = RoundedCornerShape(14.dp)) { Text(if (paused) "继续" else "暂停") }
+                            Button(onClick = {
+                                audioBridge.stop()
+                                if (stepIndex < steps.lastIndex) stepIndex++
+                                else if (queueIndex < queue.lastIndex) { queueIndex++; stepIndex = 0 }
+                                else { queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear() }
+                            }, shape = RoundedCornerShape(14.dp)) { Text(if (stepIndex < steps.lastIndex) "下一步骤" else "下一个词") }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = {
+                                if (step != null) {
+                                    audioBridge.stop()
+                                    paused = false
+                                    restartPlaybackToken += 1
+                                }
+                            }, enabled = step != null, modifier = Modifier.weight(1f)) { Text("播放当前步骤") }
+                            OutlinedButton(onClick = {
+                                if (step != null) {
+                                    audioBridge.stop()
+                                    val ok = audioBridge.play(current.word, step, accent, settings.recallPauseMillis) {
+                                        paused = true
+                                        audioNotice = "当前步骤重播完成。"
+                                    }
+                                    if (ok) { paused = false; audioNotice = "正在重播当前步骤" }
+                                    else paused = true
+                                }
+                            }, enabled = step != null, modifier = Modifier.weight(1f)) { Text("重播当前步骤") }
+                        }
+                        if (step?.kind == StepKind.RECALL) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = {
+                                    progressStore.recordReview(current.word.id, true)
+                                    audioBridge.stop()
+                                    if (queueIndex < queue.lastIndex) { queueIndex++; stepIndex = 0; paused = false }
+                                    else { queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear(); audioNotice = "本轮队列已完成。" }
+                                }, modifier = Modifier.weight(1f)) { Text("想起来了") }
+                                OutlinedButton(onClick = {
+                                    progressStore.recordReview(current.word.id, false)
+                                    audioBridge.stop()
+                                    if (queueIndex < queue.lastIndex) { queueIndex++; stepIndex = 0; paused = false }
+                                    else { queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear(); audioNotice = "本轮队列已完成。" }
+                                }, modifier = Modifier.weight(1f)) { Text("没想起来") }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { favorites = if (favorites.contains(current.word.id)) { progressStore.toggleFavorite(current.word.id); favorites - current.word.id } else { progressStore.toggleFavorite(current.word.id); favorites + current.word.id } }, modifier = Modifier.weight(1f)) { Text(if (current.word.id in favorites) "★ 已收藏" else "☆ 收藏单词") }
+                            OutlinedButton(onClick = {
+                                mastered = mastered + current.word.id
+                                progressStore.setMastered(current.word.id, true)
+                                audioNotice = "已将 ${current.word.word} 标记为掌握。可继续学习或移除本队列中的该词。"
+                            }, modifier = Modifier.weight(1f)) { Text(if (current.word.id in mastered) "已掌握 ✓" else "已掌握") }
+                            OutlinedButton(onClick = {
+                                audioBridge.stop()
+                                val nextIndex = queue.take(queueIndex).count { it.word.id != current.word.id }
+                                val remaining = queue.filterNot { it.word.id == current.word.id }
+                                queue = remaining
+                                queueIndex = nextIndex.coerceAtMost(remaining.lastIndex.coerceAtLeast(0))
+                                stepIndex = 0
+                                if (remaining.isEmpty()) {
+                                    queueIndex = 0
+                                    paused = true
+                                    queueStore.clear()
+                                    audioNotice = "本轮队列已清空。"
+                                } else {
+                                    paused = false
+                                    audioNotice = "已从本轮队列移除 ${current.word.word}。"
+                                }
+                            }, enabled = current.word.id in mastered, modifier = Modifier.weight(1f)) { Text("移除") }
+                        }
+                        Text("音频状态：$audioNotice", color = Muted, fontSize = 11.sp)
+                        TextButton(onClick = { audioBridge.stop(); queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear() }) { Text("结束本次学习", color = Muted) }
+                    }
+                    }
+                    "收藏" -> WordListSection("收藏的单词", words.filter { it.id in favorites }, emptyHint = "还没有收藏单词。学习时可点击「收藏单词」。")
+                    "内容" -> {
+                        Text("我的内容", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = contentTab == "已掌握", onClick = { contentTab = "已掌握" }, label = { Text("已掌握 · ${mastered.size}") })
+                            FilterChip(selected = contentTab == "作文", onClick = { contentTab = "作文" }, label = { Text("作文 · ${essays.size}") })
+                        }
+                        if (contentTab == "已掌握") {
+                            WordListSection("已掌握单词", words.filter { it.id in mastered }, emptyHint = "标记掌握的单词会保存在这里。")
+                        } else {
+                            OutlinedTextField(value = essayTitle, onValueChange = { essayTitle = it }, label = { Text("作文标题") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(value = essayText, onValueChange = { essayText = it }, label = { Text("粘贴英文作文，系统自动分句") }, modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp), minLines = 3)
+                            Button(onClick = {
+                                val saved = essayStore.add(essayTitle, essayText)
+                                if (saved != null) { essays = essayStore.all(); essayTitle = ""; essayText = "" }
+                            }, enabled = essayText.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("保存作文") }
+                            if (essays.isEmpty()) Text("还没有作文。粘贴英文文章即可导入。", color = Muted)
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(essays, key = { it.id }) { essay ->
+                                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                Text(essay.title, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                                TextButton(onClick = { essayStore.remove(essay.id); essays = essayStore.all(); if (selectedEssayId == essay.id) selectedEssayId = null }) { Text("删除") }
+                                            }
+                                            Text("${essay.sentences.size} 句", color = Muted, fontSize = 12.sp)
+                                            TextButton(onClick = { selectedEssayId = if (selectedEssayId == essay.id) null else essay.id; selectedSentence = 0 }) { Text(if (selectedEssayId == essay.id) "收起逐句内容" else "逐句学习") }
+                                            if (selectedEssayId == essay.id) {
+                                                val sentence = essay.sentences.getOrNull(selectedSentence)
+                                                Text("${selectedSentence + 1} / ${essay.sentences.size}", color = Mint, fontSize = 12.sp)
+                                                Text(sentence.orEmpty(), color = Color.White, lineHeight = 24.sp)
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence - 1).coerceAtLeast(0) }, enabled = selectedSentence > 0) { Text("上一句") }
+                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex) }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
+                                                }
+                                                Text("作文真人离线音频尚未生成，逐句播放将在音频资源接入后启用。", color = Muted, fontSize = 11.sp)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        Text("设置", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("学习数据", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("收藏 ${favorites.size} 个 · 已掌握 ${mastered.size} 个 · 作文 ${essays.size} 篇", color = Muted, fontSize = 13.sp)
+                                Button(onClick = { exportBackup.launch("word-recall-backup.json") }, modifier = Modifier.fillMaxWidth()) { Text("导出学习备份") }
+                                OutlinedButton(onClick = { importBackup.launch(arrayOf("application/json", "text/json", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("导入学习备份") }
+                                Text(settingsNotice, color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("音频与播放", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("当前：$audioNotice", color = Muted, fontSize = 12.sp)
+                                Text("目标音色：美式英语 / 英式英语 / 中文固定音色。真人离线音频尚未导入；锁屏通知、蓝牙按键和来电中断仍需真机验收。", color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+            NavigationBar(containerColor = Panel) {
+                listOf("开始学习", "收藏", "内容", "设置").forEach { label ->
+                    NavigationBarItem(selected = tab == label, onClick = { tab = label }, icon = { }, label = { Text(label, fontSize = 11.sp) })
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun WordListSection(title: String, entries: List<WordEntry>, emptyHint: String) {
+    Text(title, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+    if (entries.isEmpty()) {
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+            Text(emptyHint, Modifier.padding(18.dp), color = Muted, lineHeight = 24.sp)
+        }
+    } else {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+            items(entries, key = { it.id }) { word ->
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(word.word, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                            Text(word.definitions.take(2).joinToString("；") { "${it.partOfSpeech} ${it.meaning}" }, color = Muted, fontSize = 12.sp)
+                        }
+                        Text(word.phonetic, color = Mint, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun SimpleSection(title: String, body: String) {
+    Text(title, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+        Text(body, Modifier.padding(18.dp), color = Muted, lineHeight = 24.sp)
+    }
+}
+
+private fun stepLabel(step: PlaybackStep): String = when (step.kind) {
+    StepKind.WORD -> "单词复述 · 第 ${step.ordinal} 遍"
+    StepKind.SPELLING -> "逐字母拼写"
+    StepKind.MEANING -> "中文释义"
+    StepKind.EXAMPLE -> "英文例句 · 第 ${step.ordinal} 遍"
+    StepKind.TRANSLATION -> "例句中文翻译"
+    StepKind.RECALL -> "主动回忆"
+}

@@ -1,0 +1,173 @@
+{
+  "word_count": 502,
+  "unique_audio_paths": 7028,
+  "present_files": 0,
+  "missing_files": 7028,
+  "coverage_percent": 0.0,
+  "by_voice": {
+    "en_us": {
+      "expected": 2510,
+      "present": 0
+    },
+    "en_uk": {
+      "expected": 2510,
+      "present": 0
+    },
+    "zh": {
+      "expected": 2008,
+      "present": 0
+    }
+  },
+  "missing_sample": [
+    {
+      "wordId": "abandon",
+      "kind": "us.word",
+      "path": "audio/en-us/abandon/word.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "us.spelling",
+      "path": "audio/en-us/abandon/spelling.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "uk.word",
+      "path": "audio/en-uk/abandon/word.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "uk.spelling",
+      "path": "audio/en-uk/abandon/spelling.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "zh.definitions",
+      "path": "audio/zh/abandon/meaning.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "example_1.english",
+      "path": "audio/en-us/abandon/example_1.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "example_1.englishUk",
+      "path": "audio/en-uk/abandon/example_1.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "example_1.chinese",
+      "path": "audio/zh/abandon/translation_1.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "example_2.english",
+      "path": "audio/en-us/abandon/example_2.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "example_2.englishUk",
+      "path": "audio/en-uk/abandon/example_2.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "example_2.chinese",
+      "path": "audio/zh/abandon/translation_2.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "example_3.english",
+      "path": "audio/en-us/abandon/example_3.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "example_3.englishUk",
+      "path": "audio/en-uk/abandon/example_3.mp3"
+    },
+    {
+      "wordId": "abandon",
+      "kind": "example_3.chinese",
+      "path": "audio/zh/abandon/translation_3.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "us.word",
+      "path": "audio/en-us/absorb/word.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "us.spelling",
+      "path": "audio/en-us/absorb/spelling.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "uk.word",
+      "path": "audio/en-uk/absorb/word.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "uk.spelling",
+      "path": "audio/en-uk/absorb/spelling.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "zh.definitions",
+      "path": "audio/zh/absorb/meaning.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "example_1.english",
+      "path": "audio/en-us/absorb/example_1.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "example_1.englishUk",
+      "path": "audio/en-uk/absorb/example_1.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "example_1.chinese",
+      "path": "audio/zh/absorb/translation_1.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "example_2.english",
+      "path": "audio/en-us/absorb/example_2.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "example_2.englishUk",
+      "path": "audio/en-uk/absorb/example_2.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "example_2.chinese",
+      "path": "audio/zh/absorb/translation_2.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "example_3.english",
+      "path": "audio/en-us/absorb/example_3.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "example_3.englishUk",
+      "path": "audio/en-uk/absorb/example_3.mp3"
+    },
+    {
+      "wordId": "absorb",
+      "kind": "example_3.chinese",
+      "path": "audio/zh/absorb/translation_3.mp3"
+    },
+    {
+      "wordId": "abstract",
+      "kind": "us.word",
+      "path": "audio/en-us/abstract/word.mp3"
+    },
+    {
+      "wordId": "abstract",
+      "kind": "us.spelling",
+      "path": "audio/en-us/abstract/spelling.mp3"
+    }
+  ]
+}

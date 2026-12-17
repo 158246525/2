@@ -1,0 +1,24 @@
+{
+  "status": "candidate_selected_not_generated",
+  "model": "hexgrad/Kokoro-82M-v1.1-zh",
+  "model_license": "Apache-2.0",
+  "model_card": "https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh",
+  "voices": {
+    "en_us": {"voice_id": "af_maple", "locale": "en-US", "role": "固定美式英语音色"},
+    "en_uk": {"voice_id": "bf_vale", "locale": "en-GB", "role": "固定英式英语音色"},
+    "zh_cn": {"voice_id": "zf_001", "locale": "zh-CN", "role": "固定普通话音色"}
+  },
+  "distribution_strategy": "pre_generate_audio_assets_and_package_only_audio",
+  "runtime_model_in_apk": false,
+  "validation": {
+    "sample_audio_generated": false,
+    "human_listening_approved": false,
+    "full_corpus_generated": false,
+    "asset_coverage_percent": 0
+  },
+  "notes": [
+    "This is a documented candidate selection, not proof of final voice quality.",
+    "Review model, voice pack, phonemizer, and generation-tool notices before distribution.",
+    "Do not claim audio delivery until all required audio files exist and pass listening QA."
+  ]
+}
