@@ -61,7 +61,6 @@ tap_target field 1
 adb shell input text 'The%sdogs%sran%sacross%sthe%sgarden%sand%sstopped%snear%sthe%sold%shouse.%sThis%sis%sa%sshort%sEnglish%sessay%swith%stwo%ssentences.'
 adb shell input keyevent KEYCODE_BACK
 tap_target exact '保存作文'
-tap_target exact '逐句学习'
 adb logcat -c
 tap_target exact '朗读当前作文'
 for a in $(seq 1 65); do

@@ -432,7 +432,14 @@ private fun LearningApp(words: List<WordEntry>) {
                                 OutlinedTextField(value = essayText, onValueChange = { essayText = it }, label = { Text("粘贴英文作文，系统自动分句") }, modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp), minLines = 3)
                                 Button(onClick = {
                                     val saved = essayStore.add(essayTitle, essayText)
-                                    if (saved != null) { essays = essayStore.all(); essayTitle = ""; essayText = "" }
+                                    if (saved != null) {
+                                        essays = essayStore.all()
+                                        essayTitle = ""
+                                        essayText = ""
+                                        selectedEssayId = saved.id
+                                        selectedSentence = 0
+                                        essayStatus = ""
+                                    }
                                 }, enabled = essayText.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("保存作文") }
                             }
                             if (essays.isEmpty()) Text("还没有作文。粘贴英文文章即可导入。", color = Muted)
