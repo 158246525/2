@@ -340,7 +340,7 @@ private fun LearningApp(words: List<WordEntry>) {
                                 Text("步骤 ${stepIndex + 1} / ${steps.size}", color = Muted, fontSize = 12.sp)
                                 when (step?.kind) {
                                     StepKind.SPELLING -> Text(current.word.word.uppercase().toCharArray().joinToString(" · "), color = Color.White, fontSize = 19.sp)
-                                    StepKind.CORE_GLOSS -> Text(current.word.definitions.firstOrNull()?.meaning.orEmpty(), color = Color.White, fontSize = 17.sp)
+                                    StepKind.CORE_GLOSS -> Text(current.word.followAlongGloss, color = Color.White, fontSize = 17.sp)
                                     StepKind.BREATH -> Unit
                                     StepKind.MEANING -> Text(current.word.definitions.joinToString("；") { "${it.partOfSpeech} ${it.meaning}" }, color = Color.White, fontSize = 17.sp)
                                     StepKind.EXAMPLE, StepKind.TRANSLATION -> {

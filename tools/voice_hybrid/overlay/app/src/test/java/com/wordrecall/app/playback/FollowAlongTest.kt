@@ -10,7 +10,7 @@ class FollowAlongTest {
     private val sample = WordEntry("glimpse", "glimpse", "", "gaokao",
         listOf(Definition("n.", "一瞥"), Definition("v.", "瞥见")),
         listOf(Example("She glimpsed the sea.", "她瞥见了海。", "source"),
-            Example("A glimpse of the sea.", "海景的一瞥。", "source")))
+            Example("A glimpse of the sea.", "海景的一瞥。", "source")), followAlongExampleIndex = 1)
     private val engine = RecallEngine(RecallSettings(followAlong = true))
 
     @Test fun tightWordAndChinesePairsSurroundSpellingAndAnchorWithoutAQuiz() {
@@ -28,9 +28,12 @@ class FollowAlongTest {
         assertFalse(engine.stepsFor(queue.last()).any { it.kind == StepKind.SPELLING })
     }
 
-    @Test fun nonMatchingExampleDoesNotTeachAnotherMeaningDuringFollowing() {
-        val word = sample.copy(examples = sample.examples.take(1))
-        assertTrue(engine.stepsFor(word).none { it.kind in setOf(StepKind.EXAMPLE, StepKind.TRANSLATION) })
+    @Test fun unreviewedOrMissingAnchorIsNotRepeatedButWordAndGlossAlwaysAre() {
+        listOf(sample.copy(followAlongExampleIndex = null), sample.copy(examples = sample.examples.take(1))).forEach { word ->
+            val steps = engine.stepsFor(word)
+            assertTrue(steps.none { it.kind in setOf(StepKind.EXAMPLE, StepKind.TRANSLATION) })
+            assertEquals(3, steps.count { it.kind == StepKind.CORE_GLOSS })
+        }
     }
 
     @Test fun smallGroupsRepeatInExactlyTheSameOrder() {

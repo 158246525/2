@@ -10,7 +10,9 @@ data class WordEntry(
     val phonetic: String,
     val category: String,
     val definitions: List<Definition>,
-    val examples: List<Example>
+    val examples: List<Example>,
+    val followAlongGloss: String = definitions.firstOrNull()?.meaning.orEmpty().trim(),
+    val followAlongExampleIndex: Int? = null,
 )
 data class Definition(val partOfSpeech: String, val meaning: String)
 data class Example(
@@ -47,7 +49,17 @@ object WordCatalog {
                             e.optString("quoteSourceUrl").takeIf { it.matches(Regex("https://tatoeba[.]org/en/sentences/show/[0-9]+")) },
                             e.optString("quoteLicenseUrl").takeIf { it == "https://creativecommons.org/licenses/by/2.0/fr/" },
                         )
-                    }
+                    },
+                    followAlongGloss = o.optString("followAlongGloss").trim().ifEmpty {
+                        defs.optJSONObject(0)?.optString("meaning").orEmpty().trim()
+                    },
+                    followAlongExampleIndex = o.optInt("followAlongExampleIndex", -1).takeIf {
+                        it in 0 until examples.length() && (0 until examples.length()).all { n ->
+                            val e = examples.optJSONObject(n)
+                            (e?.optJSONArray("quoteEn")?.let { en -> (0 until en.length()).joinToString("") { k -> en.optString(k) } }
+                                ?: e?.optString("quoteEn")).orEmpty().isNotBlank()
+                        }
+                    },
                 ))
             }
         }

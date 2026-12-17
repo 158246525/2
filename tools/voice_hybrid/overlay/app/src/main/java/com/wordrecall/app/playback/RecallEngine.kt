@@ -49,7 +49,7 @@ class RecallEngine(private val settings: RecallSettings) {
     private fun followAlongSteps(word: WordEntry, review: Boolean): List<PlaybackStep> = buildList {
         fun pair(ordinal: Int) {
             add(PlaybackStep(StepKind.WORD, ordinal))
-            if (word.definitions.isNotEmpty()) add(PlaybackStep(StepKind.CORE_GLOSS, ordinal))
+            if (word.followAlongGloss.isNotBlank()) add(PlaybackStep(StepKind.CORE_GLOSS, ordinal))
         }
         pair(1)
         add(PlaybackStep(StepKind.BREATH))
@@ -62,12 +62,9 @@ class RecallEngine(private val settings: RecallSettings) {
                 else -> Unit
             } }
         }
-        // Avoid switching meanings mid-rhythm. Only play an anchor example whose translation
-        // contains the same core gloss (or its stem with a trailing adjective particle removed).
-        val gloss = word.definitions.firstOrNull()?.meaning.orEmpty().trim()
-        val stem = gloss.removeSuffix("的").takeIf { it.length >= 2 } ?: gloss
-        val anchor = if (stem.isBlank()) -1 else word.examples.indexOfFirst { stem in it.chinese }
-        if (settings.examplesEnabled && anchor >= 0) {
+        // Only explicitly reviewed anchors are repeated; a matching substring is not review.
+        val anchor = word.followAlongExampleIndex?.takeIf { it in word.examples.indices }
+        if (settings.examplesEnabled && anchor != null) {
             add(PlaybackStep(StepKind.EXAMPLE, exampleIndex = anchor))
             add(PlaybackStep(StepKind.TRANSLATION, exampleIndex = anchor))
         }
