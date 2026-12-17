@@ -12,20 +12,27 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    name: Android ${{ matrix.api }} / ${{ matrix.variant }}
+    name: Android ${{ matrix.api }} / ${{ matrix.variant }} / ${{ matrix.abi }}
     strategy:
       fail-fast: false
       matrix:
         include:
+          - api: 26
+            variant: default
+            abi: x86
           - api: 31
             variant: default
+            abi: x86_64
           - api: 35
             variant: default
+            abi: x86_64
           - api: 36
             variant: google_apis_ps16k
+            abi: x86_64
     env:
       WORDRECALL_API_LEVEL: ${{ matrix.api }}
       WORDRECALL_IMAGE_VARIANT: ${{ matrix.variant }}
+      WORDRECALL_IMAGE_ABI: ${{ matrix.abi }}
       WORDRECALL_EXPECT_CORE_BANK: '1'
       WORDRECALL_CORE_BANK_RUN: '49998629723'
       WORDRECALL_CORE_BANK_SHA: '8d55d5839b4b9b6ca2c0e3f1b49987c0c493c9e7'
@@ -37,7 +44,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools emulator system-images;android-${{ matrix.api }};${{ matrix.variant }};x86_64'
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools emulator system-images;android-${{ matrix.api }};${{ matrix.variant }};${{ matrix.abi }}'
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'

@@ -9,15 +9,16 @@ if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
 api_level="${WORDRECALL_API_LEVEL:-35}"
-case "$api_level" in 31|35|36) ;; *) exit 1 ;; esac
+case "$api_level" in 26|31|35|36) ;; *) exit 1 ;; esac
 image_variant="${WORDRECALL_IMAGE_VARIANT:-default}"
-case "$api_level:$image_variant" in
-  31:default|35:default|36:google_apis_ps16k) ;;
-  *) echo "Unsupported emulator test image: $api_level:$image_variant" >&2; exit 1 ;;
+image_abi="${WORDRECALL_IMAGE_ABI:-x86_64}"
+case "$api_level:$image_variant:$image_abi" in
+  26:default:x86|31:default:x86_64|35:default:x86_64|36:google_apis_ps16k:x86_64) ;;
+  *) echo "Unsupported emulator test image: $api_level:$image_variant:$image_abi" >&2; exit 1 ;;
 esac
 avd="wordrecall_hybrid_api${api_level}_${image_variant}"
 partition_mib=3072
-if [[ "$api_level" = 31 ]]; then partition_mib=2048; fi
+if [[ "$api_level" = 26 || "$api_level" = 31 ]]; then partition_mib=2048; fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 export ANDROID_AVD_HOME="$tmp/avd"
@@ -25,7 +26,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK location missing}}"
 emulator="$sdk/emulator/emulator"
 test -x "$emulator"
-printf "no\n" | avdmanager create avd --force --name "$avd" --path "$ANDROID_AVD_HOME/$avd.avd" --package "system-images;android-${api_level};${image_variant};x86_64"
+printf "no\n" | avdmanager create avd --force --name "$avd" --path "$ANDROID_AVD_HOME/$avd.avd" --package "system-images;android-${api_level};${image_variant};${image_abi}"
 if ! "$emulator" -list-avds | grep -Fxq "$avd"; then
   avdmanager list avd >&2
   ls -la "$ANDROID_AVD_HOME" >&2
@@ -73,7 +74,9 @@ page_size="$(adb shell getconf PAGE_SIZE | tr -d '\r\n')"
 if [[ "$image_variant" == google_apis_ps16k ]]; then
   [[ "$page_size" == 16384 ]] || { echo "Expected a 16 KiB runtime, found $page_size" >&2; exit 1; }
 fi
-echo "Android API $api_level, image $image_variant, runtime page size $page_size bytes."
+actual_abi="$(adb shell getprop ro.product.cpu.abi | tr -d '\r\n')"
+[[ "$actual_abi" == "$image_abi" ]] || { echo "Unexpected runtime ABI: $actual_abi" >&2; exit 1; }
+echo "Android API $api_level, image $image_variant ($actual_abi), runtime page size $page_size bytes."
 # On the disposable Google image, use airplane mode before disabling radios.
 # The API 35 16 KiB image previously died in the system Wi-Fi scoring thread.
 if [[ "$image_variant" == google_apis_ps16k ]]; then
