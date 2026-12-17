@@ -5,11 +5,15 @@ pkg=com.wordrecall.ttshybrid
 activity="$pkg/com.wordrecall.app.MainActivity"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+# Isolate feature validation from the compact-layout scenario in the other smokes.
+adb shell wm size 1080x2400
+adb shell wm density 320
 adb shell pm clear "$pkg" | grep -q Success
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 # Add only UI preferences to make a repeatable one-word session; use packaged content.
-adb shell "run-as $pkg sh -c 'mkdir -p shared_prefs; cat > shared_prefs/playback_options.xml'" <<'PREFS'
+adb shell run-as "$pkg" mkdir -p shared_prefs
+adb shell -T "run-as $pkg sh -c 'cat > shared_prefs/playback_options.xml'" <<'PREFS'
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map><int name="count" value="1" /><boolean name="shuffle" value="false" /></map>
 PREFS
@@ -23,6 +27,7 @@ ui() {
        xy="$(python3 - "$tmp/screen.xml" "$target" "$pkg" <<'MATCH'
 import re,sys
 from xml.etree import ElementTree as ET
+matches=[]
 for n in ET.parse(sys.argv[1]).iter('node'):
     if n.get('package') != sys.argv[3] or n.get('enabled') == 'false':
         continue
@@ -31,16 +36,17 @@ for n in ET.parse(sys.argv[1]).iter('node'):
     if (target in names if target in {'收藏','开始学习'} else any(target in name for name in names)):
         x,y,X,Y=map(int,re.findall(r'\d+',n.get('bounds','')))
         if X>x and Y>y:
-            print((x+X)//2,(y+Y)//2)
-            break
-else:
+            matches.append(((x+X)//2,(y+Y)//2))
+if not matches:
     raise SystemExit(1)
+nav = sys.argv[2] in {'收藏','开始学习'}
+print(*(max(matches, key=lambda p:p[1]) if nav else matches[0]))
 MATCH
        )"; then
       if [[ "$mode" == tap ]]; then read -r x y <<< "$xy"; adb shell input tap "$x" "$y"; fi
       return 0
     fi
-    if [[ "$method" == scroll ]]; then adb shell input swipe 540 1450 540 840 320; fi
+    if [[ "$method" == scroll ]]; then adb shell input swipe 540 1770 540 990 320; fi
     sleep 1
   done
   echo "Daily UI target unavailable: $target" >&2
@@ -54,27 +60,34 @@ x=E.parse(sys.stdin).find("./string[@name=\x27abandon\x27]")
 assert x is not None and x.text in {"abandon-wordnet-i32883","abandon-wordnet-i32884"}
 print(x.text)'
 }
-ui tap '开始跟读' scroll
-ui tap '暂停' scroll
+card_text() {
+  case "$1" in
+    abandon-wordnet-i32883) ui check 'Choosing to abandon a claim' scroll; ui check '决定放弃一项主张' scroll ;;
+    abandon-wordnet-i32884) ui check 'A driver may abandon a car' scroll; ui check '司机可能把车留在原地' scroll ;;
+  esac
+}
+ui tap '开始跟读 · 1 词' scroll
+ui tap '暂停'
+ui check '继续'
 ui check '每日一句 · 新知' scroll
-ui check 'Open English WordNet'
 before="$(selected_card)"
-case "$before" in
-  abandon-wordnet-i32883) ui check 'Choosing to abandon a claim'; ui check '决定放弃一项主张' ;;
-  abandon-wordnet-i32884) ui check 'A driver may abandon a car'; ui check '司机可能把车留在原地' ;;
-esac
+card_text "$before"
+ui check 'Open English WordNet' scroll
 ui tap '☆ 收藏本句' scroll
-ui check '★ 已收藏'
+ui check '★ 已收藏' scroll
 # The bottom bar is fixed; the ★ card button doesn't match this label.
 ui tap '收藏'
-ui check 'Open English WordNet'
+card_text "$before"
+ui check 'Open English WordNet' scroll
 ui tap '开始学习'
 ui check '每日一句 · 新知' scroll
 after="$(selected_card)"
 test "$before" != "$after"
+card_text "$after"
 adb shell am force-stop "$pkg"
 adb shell am start -W -n "$activity" | grep -q 'Status: ok'
 ui tap '收藏'
-ui check 'Open English WordNet'
-ui check '★ 已收藏'
+card_text "$before"
+ui check 'Open English WordNet' scroll
+ui check '★ 已收藏' scroll
 echo "Passed: packaged bilingual daily cards rotate on re-entry, show attribution and keep the favorite after process restart."
