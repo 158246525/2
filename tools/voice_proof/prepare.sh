@@ -17,6 +17,6 @@ sed -i 's/applicationId = "com.wordrecall.app"/applicationId = "com.wordrecall.t
 259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c  model.tar.bz2
 SUM
   model_base=kokoro-int8-multi-lang-v1_1
-  tar --extract --bzip2 --file model.tar.bz2 --directory app/src/main/assets/offline_voice --strip-components=1     "$model_base/model.int8.onnx" "$model_base/voices.bin" "$model_base/tokens.txt" "$model_base/LICENSE"
+  tar --extract --bzip2 --file model.tar.bz2 --directory app/src/main/assets/offline_voice --strip-components=1     "$model_base/model.int8.onnx" "$model_base/voices.bin" "$model_base/tokens.txt" "$model_base/lexicon-us-en.txt" "$model_base/lexicon-gb-en.txt" "$model_base/LICENSE"
   rm -f model.tar.bz2
 )

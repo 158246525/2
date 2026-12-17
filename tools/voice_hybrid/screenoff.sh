@@ -26,7 +26,9 @@ import re
 import sys
 from xml.etree import ElementTree
 for node in ElementTree.parse(sys.argv[1]).iter("node"):
-    if node.get("text", "").startswith("生成学习队列"):
+    if node.get("package") != "com.wordrecall.ttshybrid":
+        continue
+    if node.get("enabled") != "false" and ("生成学习队列" in node.get("text", "") or "开始本轮单词学习" in node.get("content-desc", "")):
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
         if x2>x1 and y2>y1:
             print((x1+x2)//2, (y1+y2)//2)

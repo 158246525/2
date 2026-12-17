@@ -23,6 +23,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,6 +36,10 @@ import com.wordrecall.app.data.EssayStore
 import com.wordrecall.app.data.LocalBackup
 import com.wordrecall.app.audio.AudioAssetCatalog
 import com.wordrecall.app.audio.LearningAudioBridge
+import com.wordrecall.app.audio.EssaySpeechCatalog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.wordrecall.app.playback.*
 
 private val Night = Color(0xFF0B1220)
@@ -92,6 +98,11 @@ private fun LearningApp(words: List<WordEntry>) {
     var contentTab by remember { mutableStateOf("已掌握") }
     var selectedEssayId by remember { mutableStateOf<String?>(null) }
     var selectedSentence by remember { mutableIntStateOf(0) }
+    var essayPlayingId by remember { mutableStateOf<String?>(null) }
+    var essayPreparing by remember { mutableStateOf(false) }
+    var essayStatus by remember { mutableStateOf("") }
+    val essayScope = rememberCoroutineScope()
+
     var settingsNotice by remember { mutableStateOf("学习数据仅保存在本机") }
     val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
@@ -153,6 +164,10 @@ private fun LearningApp(words: List<WordEntry>) {
         stepIndex = 0
         paused = true
         queueStore.clear()
+        if (essayPlayingId != null) {
+            essayStatus = "作文朗读结束。"
+            essayPlayingId = null
+        }
         audioNotice = "本轮队列已完成。"
     }
     val audioBridge = remember(context) {
@@ -222,6 +237,16 @@ private fun LearningApp(words: List<WordEntry>) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("本次学习", color = Color.White, fontWeight = FontWeight.SemiBold)
                                 Text("本地词库  ${words.size} 词 · 可选 ${available.size} 词", color = Muted, fontSize = 13.sp)
+                                Button(onClick = {
+                                    if (essayPlayingId != null) {
+                                        audioBridge.stop()
+                                        essayPlayingId = null
+                                    }
+                                    val chosen = chooseVocabulary(available, count, shuffleWords)
+                                    sessionStageOrder = stageOrder
+                                    queue = engine.interleave(chosen, progressStore.weakWordIds())
+                                    queueIndex = 0; stepIndex = 0; paused = false
+                                }, enabled = available.isNotEmpty(), modifier = Modifier.fillMaxWidth().semantics { contentDescription = "开始本轮单词学习" }, shape = RoundedCornerShape(14.dp)) { Text("生成学习队列 · ${minOf(count, available.size)} 词") }
                                 Text("词库范围", color = Color.White)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FilterChip(selected = category == "gaokao", onClick = { category = "gaokao" }, label = { Text("高考词汇") })
@@ -249,12 +274,7 @@ private fun LearningApp(words: List<WordEntry>) {
                                     FilterChip(selected = accent == Accent.US, onClick = { accent = Accent.US }, label = { Text("美式 US") })
                                     FilterChip(selected = accent == Accent.UK, onClick = { accent = Accent.UK }, label = { Text("英式 UK") })
                                 }
-                                Button(onClick = {
-                                    val chosen = chooseVocabulary(available, count, shuffleWords)
-                                    sessionStageOrder = stageOrder
-                                    queue = engine.interleave(chosen, progressStore.weakWordIds())
-                                    queueIndex = 0; stepIndex = 0; paused = false
-                                }, enabled = available.isNotEmpty(), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("生成学习队列 · ${minOf(count, available.size)} 词") }
+
                                 Text("播放策略：首次学习后穿插旧词复现；薄弱词可提高复现频率。", color = Muted, fontSize = 12.sp)
                             }
                         }
@@ -276,8 +296,28 @@ private fun LearningApp(words: List<WordEntry>) {
                                 when (step?.kind) {
                                     StepKind.SPELLING -> Text(current.word.word.uppercase().toCharArray().joinToString(" · "), color = Color.White, fontSize = 19.sp)
                                     StepKind.MEANING -> Text(current.word.definitions.joinToString("；") { "${it.partOfSpeech} ${it.meaning}" }, color = Color.White, fontSize = 17.sp)
-                                    StepKind.EXAMPLE -> Text(current.word.examples.getOrNull(step?.exampleIndex ?: 0)?.english.orEmpty(), color = Color.White, fontSize = 15.sp)
-                                    StepKind.TRANSLATION -> Text(current.word.examples.getOrNull(step?.exampleIndex ?: 0)?.chinese.orEmpty(), color = Color.White, fontSize = 15.sp)
+                                    StepKind.EXAMPLE, StepKind.TRANSLATION -> {
+                                        val example = current.word.examples.getOrNull(step?.exampleIndex ?: 0)
+                                        Text(
+                                            (if (step?.kind == StepKind.EXAMPLE) example?.english else example?.chinese).orEmpty(),
+                                            color = Color.White,
+                                            fontSize = 15.sp,
+                                        )
+                                        example?.sourceUrl?.let { url ->
+                                            TextButton(onClick = {
+                                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                                            }, contentPadding = PaddingValues(0.dp)) {
+                                                Text(example.source, color = Muted, fontSize = 11.sp)
+                                            }
+                                            example.licenseUrl?.let { license ->
+                                                TextButton(onClick = {
+                                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(license))) }
+                                                }, contentPadding = PaddingValues(0.dp)) {
+                                                    Text("查看例句许可", color = Muted, fontSize = 11.sp)
+                                                }
+                                            }
+                                        }
+                                    }
                                     StepKind.RECALL -> Text("试着在心里回忆词义，几秒后继续播放。", color = Muted, fontSize = 14.sp)
                                     else -> Text(current.word.word, color = Color.White, fontSize = 22.sp)
                                 }
@@ -390,7 +430,19 @@ private fun LearningApp(words: List<WordEntry>) {
                                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                                 Text(essay.title, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                                TextButton(onClick = { essayStore.remove(essay.id); essays = essayStore.all(); if (selectedEssayId == essay.id) selectedEssayId = null }) { Text("删除") }
+                                                TextButton(onClick = {
+                                                    if (essayPlayingId == essay.id) {
+                                                        audioBridge.stop()
+                                                        essayPlayingId = null
+                                                        paused = true
+                                                    }
+                                                    essayStore.remove(essay.id)
+                                                    essays = essayStore.all()
+                                                    if (selectedEssayId == essay.id) selectedEssayId = null
+                                                    essayScope.launch(Dispatchers.IO) {
+                                                        EssaySpeechCatalog.clearDeletedEssay(context, essay.sentences)
+                                                    }
+                                                }) { Text("删除") }
                                             }
                                             Text("${essay.sentences.size} 句", color = Muted, fontSize = 12.sp)
                                             TextButton(onClick = { selectedEssayId = if (selectedEssayId == essay.id) null else essay.id; selectedSentence = 0 }) { Text(if (selectedEssayId == essay.id) "收起逐句内容" else "逐句学习") }
@@ -402,7 +454,39 @@ private fun LearningApp(words: List<WordEntry>) {
                                                     OutlinedButton(onClick = { selectedSentence = (selectedSentence - 1).coerceAtLeast(0) }, enabled = selectedSentence > 0) { Text("上一句") }
                                                     OutlinedButton(onClick = { selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex) }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
                                                 }
-                                                Text("作文真人离线音频尚未生成，逐句播放将在音频资源接入后启用。", color = Muted, fontSize = 11.sp)
+                                                Button(
+                                                    enabled = queue.isEmpty() && !essayPreparing,
+                                                    onClick = {
+                                                        if (essayPlayingId == essay.id && !paused) {
+                                                            audioBridge.pause()
+                                                        } else {
+                                                            val start = selectedSentence
+                                                            val voice = accent
+                                                            essayPreparing = true
+                                                            essayStatus = "正在本机准备朗读…"
+                                                            essayScope.launch {
+                                                                val plan = withContext(Dispatchers.IO) {
+                                                                    runCatching { EssaySpeechCatalog.prepare(context, essay.sentences, voice) }
+                                                                }
+                                                                plan.onSuccess { prepared ->
+                                                                    if (queue.isEmpty() && selectedEssayId == essay.id) {
+                                                                        essayPlayingId = essay.id
+                                                                        essayStatus = if (prepared.spelled.isEmpty()) "" else
+                                                                            "词典未收录的词将逐字母读出：" + prepared.spelled.take(4).joinToString("、")
+                                                                        audioBridge.playEssay(prepared, essay.title, start) { selectedSentence = it }
+                                                                    }
+                                                                }.onFailure {
+                                                                    essayStatus = it.message ?: "作文暂时无法朗读。"
+                                                                }
+                                                                essayPreparing = false
+                                                            }
+                                                        }
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                ) { Text(if (essayPlayingId == essay.id && !paused) "暂停朗读" else "从本句开始朗读") }
+                                                if (queue.isNotEmpty()) Text("请先结束单词学习队列。", color = Muted, fontSize = 11.sp)
+                                                if (essayStatus.isNotBlank()) Text(essayStatus, color = Muted, fontSize = 11.sp)
+                                                Text("离线合成语音，非真人录制。", color = Muted, fontSize = 11.sp)
                                             }
                                         }
                                     }

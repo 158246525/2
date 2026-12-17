@@ -7,6 +7,7 @@ cp -a app/src/. "$target/app/src/"
 cp -a tools/voice_hybrid/overlay/. "$target/"
 sed -i 's/com.wordrecall.ttsproof/com.wordrecall.ttshybrid/' "$target/app/build.gradle.kts"
 rm -f "$target/app/src/main/java/com/wordrecall/app/ModelProofActivity.kt"
+gzip -dc tools/voice_hybrid/words.json.gz > "$target/app/src/main/assets/data/words.json"
 gzip -dc tools/voice_hybrid/plans.json.gz > "$target/app/src/main/assets/offline_voice/plans.json"
 python3 - "$target" <<'PY2'
 from pathlib import Path

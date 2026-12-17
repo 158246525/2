@@ -46,9 +46,12 @@ class SyntheticSpeechProvider : ContentProvider() {
     override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor = synchronized(lock) {
         if (mode != "r" || !accepts(app, uri)) throw FileNotFoundException("Unsupported synthetic audio path")
         val assetPath = uri.pathSegments.joinToString("/")
-        val plan = entries.optJSONObject(assetPath) ?: throw FileNotFoundException("No packaged plan")
+        val isEssay = uri.pathSegments.firstOrNull() == "essay"
+        val plan = (if (isEssay) EssaySpeechCatalog.planFor(uri.pathSegments) else entries.optJSONObject(assetPath))
+            ?: throw FileNotFoundException("No local speech plan")
+        val salt = if (isEssay) "essay-model-int8-v1" else bundle.getString("source_sha256")
         val digest = MessageDigest.getInstance("SHA-256").digest(
-            ("${bundle.getString("source_sha256")}/$assetPath").toByteArray(Charsets.UTF_8)
+            ("$salt/$assetPath").toByteArray(Charsets.UTF_8)
         ).joinToString("") { "%02x".format(it.toInt() and 255) }
         val dir = File(app.cacheDir, "synthetic_speech_v1").apply { mkdirs() }
         val clip = File(dir, "$digest.wav")
@@ -123,7 +126,7 @@ class SyntheticSpeechProvider : ContentProvider() {
         private val PATH = Regex("audio/(en-us|en-uk|zh)/[a-z0-9-]+/[a-z0-9_]+[.]mp3")
         fun accepts(context: Context, uri: Uri): Boolean = uri.scheme == "content" &&
             uri.authority == "${context.packageName}.synthetic" && uri.query == null && uri.fragment == null &&
-            PATH.matches(uri.pathSegments.joinToString("/"))
+            (PATH.matches(uri.pathSegments.joinToString("/")) || EssaySpeechCatalog.planFor(uri.pathSegments) != null)
         fun uriFor(context: Context, path: String): Uri? {
             if (!PATH.matches(path)) return null
             val b = Uri.Builder().scheme("content").authority("${context.packageName}.synthetic")

@@ -32,6 +32,7 @@ class LearningAudioBridge(
     private var controller: MediaController? = null
     private var pending: ((MediaController) -> Unit)? = null
     private var signature: String? = null
+    private var essayPosition: ((Int) -> Unit)? = null
     private var released = false
     private val main = Handler(Looper.getMainLooper())
     private val token = SessionToken(context.applicationContext, ComponentName(context, LearningPlaybackService::class.java))
@@ -106,6 +107,7 @@ class LearningAudioBridge(
         if (start !in items.indices) return
         val action: (MediaController) -> Unit = { player ->
             signature = id
+            essayPosition = null
             if (restore && player.currentMediaItem?.mediaId?.startsWith("$id/") == true && player.playbackState != Player.STATE_ENDED) {
                 position(player)
                 onPaused(!player.playWhenReady)
@@ -119,11 +121,32 @@ class LearningAudioBridge(
         controller?.let(action) ?: run { pending = action }
     }
 
+    internal fun playEssay(plan: EssaySpeechCatalog.Prepared, title: String, start: Int, onSentence: (Int) -> Unit) {
+        if (start !in plan.uris.indices) return
+        val id = "essay-" + plan.key
+        val items = plan.uris.mapIndexed { i, uri ->
+            MediaItem.Builder().setUri(uri)
+                .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
+                .setMediaId("$id/$i/0")
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist("作文离线朗读").build())
+                .build()
+        }
+        val action: (MediaController) -> Unit = { player ->
+            signature = id
+            essayPosition = onSentence
+            player.playWhenReady = true
+            player.setMediaItems(items, start, C.TIME_UNSET)
+            player.prepare()
+            onPaused(false)
+        }
+        controller?.let(action) ?: run { pending = action }
+    }
+
     private fun position(player: Player) {
         val id = player.currentMediaItem?.mediaId?.split('/') ?: return
         val q = id.getOrNull(1)?.toIntOrNull() ?: return
         val s = id.getOrNull(2)?.toIntOrNull() ?: return
-        onPosition(q, s)
+        essayPosition?.let { it(q) } ?: onPosition(q, s)
     }
 
     fun seek(wordIndex: Int, stepIndex: Int, play: Boolean): Boolean {
@@ -151,6 +174,7 @@ class LearningAudioBridge(
     fun stop() {
         pending = null
         signature = null
+        essayPosition = null
         controller?.let { it.pause(); it.stop(); it.clearMediaItems() }
     }
 
