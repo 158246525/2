@@ -79,6 +79,7 @@ private fun LearningApp(words: List<WordEntry>) {
     var sessionStageOrder by remember { mutableStateOf(stageOrder) }
     var newWordsOnly by remember { mutableStateOf(true) }
     var showOrderEditor by remember { mutableStateOf(false) }
+    var sourceNotices by remember { mutableStateOf<String?>(null) }
     val progressStore = remember(context) { LearningProgressStore(context) }
     val queueStore = remember(context) { PlaybackQueueStore(context) }
     var restoreAttempted by remember { mutableStateOf(false) }
@@ -194,6 +195,15 @@ private fun LearningApp(words: List<WordEntry>) {
         stepIndex = s
         paused = !play
         if (!audioBridge.seek(q, s, play)) audioBridge.load(queue, engine, accent, settings.recallPauseMillis, q, s, play)
+    }
+
+    sourceNotices?.let { notices ->
+        AlertDialog(
+            onDismissRequest = { sourceNotices = null },
+            title = { Text("来源与许可") },
+            text = { Text(notices, Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { sourceNotices = null }) { Text("关闭") } },
+        )
     }
 
     if (showOrderEditor) {
@@ -417,12 +427,14 @@ private fun LearningApp(words: List<WordEntry>) {
                         if (contentTab == "已掌握") {
                             WordListSection("已掌握单词", words.filter { it.id in mastered }, emptyHint = "标记掌握的单词会保存在这里。")
                         } else {
-                            OutlinedTextField(value = essayTitle, onValueChange = { essayTitle = it }, label = { Text("作文标题") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = essayText, onValueChange = { essayText = it }, label = { Text("粘贴英文作文，系统自动分句") }, modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp), minLines = 3)
-                            Button(onClick = {
-                                val saved = essayStore.add(essayTitle, essayText)
-                                if (saved != null) { essays = essayStore.all(); essayTitle = ""; essayText = "" }
-                            }, enabled = essayText.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("保存作文") }
+                            if (selectedEssayId == null) {
+                                OutlinedTextField(value = essayTitle, onValueChange = { essayTitle = it }, label = { Text("作文标题") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(value = essayText, onValueChange = { essayText = it }, label = { Text("粘贴英文作文，系统自动分句") }, modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp), minLines = 3)
+                                Button(onClick = {
+                                    val saved = essayStore.add(essayTitle, essayText)
+                                    if (saved != null) { essays = essayStore.all(); essayTitle = ""; essayText = "" }
+                                }, enabled = essayText.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("保存作文") }
+                            }
                             if (essays.isEmpty()) Text("还没有作文。粘贴英文文章即可导入。", color = Muted)
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(essays, key = { it.id }) { essay ->
@@ -445,15 +457,13 @@ private fun LearningApp(words: List<WordEntry>) {
                                                 }) { Text("删除") }
                                             }
                                             Text("${essay.sentences.size} 句", color = Muted, fontSize = 12.sp)
-                                            TextButton(onClick = { selectedEssayId = if (selectedEssayId == essay.id) null else essay.id; selectedSentence = 0 }) { Text(if (selectedEssayId == essay.id) "收起逐句内容" else "逐句学习") }
+                                            TextButton(onClick = {
+                                                selectedEssayId = if (selectedEssayId == essay.id) null else essay.id
+                                                selectedSentence = 0
+                                                essayStatus = ""
+                                            }) { Text(if (selectedEssayId == essay.id) "收起逐句内容" else "逐句学习") }
                                             if (selectedEssayId == essay.id) {
                                                 val sentence = essay.sentences.getOrNull(selectedSentence)
-                                                Text("${selectedSentence + 1} / ${essay.sentences.size}", color = Mint, fontSize = 12.sp)
-                                                Text(sentence.orEmpty(), color = Color.White, lineHeight = 24.sp)
-                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence - 1).coerceAtLeast(0) }, enabled = selectedSentence > 0) { Text("上一句") }
-                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex) }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
-                                                }
                                                 Button(
                                                     enabled = queue.isEmpty() && !essayPreparing,
                                                     onClick = {
@@ -482,8 +492,16 @@ private fun LearningApp(words: List<WordEntry>) {
                                                             }
                                                         }
                                                     },
-                                                    modifier = Modifier.fillMaxWidth(),
+                                                    modifier = Modifier.fillMaxWidth().semantics {
+                                                        contentDescription = if (essayPlayingId == essay.id && !paused) "暂停作文朗读" else "朗读当前作文"
+                                                    },
                                                 ) { Text(if (essayPlayingId == essay.id && !paused) "暂停朗读" else "从本句开始朗读") }
+                                                Text("${selectedSentence + 1} / ${essay.sentences.size}", color = Mint, fontSize = 12.sp)
+                                                Text(sentence.orEmpty(), color = Color.White, lineHeight = 24.sp)
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence - 1).coerceAtLeast(0) }, enabled = selectedSentence > 0) { Text("上一句") }
+                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex) }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
+                                                }
                                                 if (queue.isNotEmpty()) Text("请先结束单词学习队列。", color = Muted, fontSize = 11.sp)
                                                 if (essayStatus.isNotBlank()) Text(essayStatus, color = Muted, fontSize = 11.sp)
                                                 Text("离线合成语音，非真人录制。", color = Muted, fontSize = 11.sp)
@@ -519,6 +537,11 @@ private fun LearningApp(words: List<WordEntry>) {
                                     })
                                 }
                                 OutlinedButton(onClick = { showOrderEditor = true }) { Text("调整单词内播放顺序") }
+                                OutlinedButton(onClick = {
+                                    sourceNotices = runCatching {
+                                        context.assets.open("notices/source-notices.txt").bufferedReader().use { it.readText() }
+                                    }.getOrElse { "暂时无法打开来源与许可。" }
+                                }) { Text("资料来源与许可") }
                                 Text("新顺序从下次生成队列开始生效。", color = Muted, fontSize = 12.sp)
                                 Text("当前：$audioNotice", color = Muted, fontSize = 12.sp)
                                 Text("目标音色：美式英语 / 英式英语 / 中文固定音色。内置模型在本机生成合成语音，非真人录制。", color = Muted, fontSize = 12.sp)
@@ -586,6 +609,11 @@ private fun DailyCardView(card: DailyCard, saved: Boolean, onToggle: () -> Unit)
             TextButton(onClick = {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(card.url))) }
             }, contentPadding = PaddingValues(0.dp)) { Text(card.source, color = Muted, fontSize = 11.sp) }
+            card.secondaryUrl?.let { link ->
+                TextButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+                }, contentPadding = PaddingValues(0.dp)) { Text("中文词义来源", color = Muted, fontSize = 11.sp) }
+            }
             OutlinedButton(onClick = onToggle) { Text(if (saved) "★ 已收藏" else "☆ 收藏本句") }
         }
     }

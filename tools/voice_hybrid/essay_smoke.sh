@@ -41,6 +41,15 @@ PY
     fi
     sleep 1
   done
+  if [[ -f "$tmp/ui.xml" ]]; then
+    python3 - "$tmp/ui.xml" "$pkg" <<'VIEW'
+import sys
+from xml.etree import ElementTree
+for node in ElementTree.parse(sys.argv[1]).iter("node"):
+    if node.get("package") == sys.argv[2] and (node.get("text") or node.get("content-desc")):
+        print(node.get("text"), node.get("content-desc"), node.get("bounds"), node.get("enabled"))
+VIEW
+  fi
   echo "Essay UI target unavailable: $type $val" >&2
   return 1
 }
@@ -54,7 +63,7 @@ adb shell input keyevent KEYCODE_BACK
 tap_target exact '保存作文'
 tap_target exact '逐句学习'
 adb logcat -c
-tap_target exact '从本句开始朗读'
+tap_target exact '朗读当前作文'
 for a in $(seq 1 65); do
   adb logcat -d -s 'WordRecallPlayback:D' '*:S' > "$tmp/before.log"
   if grep -q 'playing queue=0 step=0' "$tmp/before.log"; then break; fi

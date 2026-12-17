@@ -367,5 +367,252 @@
     "chinese": "马可·奥勒留称赞**严谨的**求证和耐心听他人说话的态度。",
     "source": "马可·奥勒留《沉思录》· Gutenberg 2680 英译本（据原文改写）",
     "url": "https://www.gutenberg.org/ebooks/2680"
+  },
+  {
+    "id": "abandon-wordnet-i32883",
+    "wordId": "abandon",
+    "category": "新知",
+    "english": "Choosing to **abandon** a claim can mean giving it up for good.",
+    "chinese": "决定**放弃**一项主张，可以意味着以后不再提出。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/abandon",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i32883"
+  },
+  {
+    "id": "absorb-wordnet-i24771",
+    "wordId": "absorb",
+    "category": "新知",
+    "english": "You can **absorb** an idea as well as a liquid: the verb can mean taking information into your mind.",
+    "chinese": "**吸收**的不一定是液体：这个动词也可以指把信息学进去。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/absorb",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i24771"
+  },
+  {
+    "id": "abstract-wordnet-i70454",
+    "wordId": "abstract",
+    "category": "新知",
+    "english": "In a research article, an **abstract** gives readers the main points before the full text.",
+    "chinese": "在研究文章中，**摘要**先向读者概述重点，再进入正文。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/abstract",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i70454"
+  },
+  {
+    "id": "abundant-wordnet-i62",
+    "wordId": "abundant",
+    "category": "新知",
+    "english": "When resources are **abundant**, they are available in large quantities.",
+    "chinese": "用 **丰富的** 来形容资源，表示它们的供应量很大。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/abundant",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i62"
+  },
+  {
+    "id": "accelerate-wordnet-i23923",
+    "wordId": "accelerate",
+    "category": "新知",
+    "english": "An action can **accelerate** a process by making it move faster.",
+    "chinese": "某个行动可以**加速**一个过程，使它推进得更快。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/accelerate",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i23923"
+  },
+  {
+    "id": "access-wordnet-i32980",
+    "wordId": "access",
+    "category": "新知",
+    "english": "To **access** a stored file is to retrieve or open it for use.",
+    "chinese": "**访问**一个已保存的文件，就是取出或打开它来使用。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/access",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i32980"
+  },
+  {
+    "id": "accompany-wordnet-i31868",
+    "wordId": "accompany",
+    "category": "新知",
+    "english": "If you **accompany** a friend to the station, you go there with them.",
+    "chinese": "如果你**陪伴**朋友去车站，就是与对方一同前往。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/accompany",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i31868"
+  },
+  {
+    "id": "accomplish-wordnet-i34338",
+    "wordId": "accomplish",
+    "category": "新知",
+    "english": "To **accomplish** a goal is to reach it through effort.",
+    "chinese": "**完成**一个目标，就是通过努力达成它。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/accomplish",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i34338"
+  },
+  {
+    "id": "account-wordnet-i71909",
+    "wordId": "account",
+    "category": "新知",
+    "english": "An **account** can be an explanation of how something happened, not just a record held by a bank.",
+    "chinese": "这个名词不只表示银行账户，也可以表示对事情经过的**解释**。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/account",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i71909"
+  },
+  {
+    "id": "accurate-wordnet-i3514",
+    "wordId": "accurate",
+    "category": "新知",
+    "english": "An **accurate** description matches the facts rather than merely sounding convincing.",
+    "chinese": "**准确的**描述符合事实，而不只是听起来有说服力。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/accurate",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i3514"
+  },
+  {
+    "id": "achieve-wordnet-i34338",
+    "wordId": "achieve",
+    "category": "新知",
+    "english": "In the sense of reaching a goal through effort, **achieve** is close to accomplish.",
+    "chinese": "表示努力**实现**目标时，achieve 的意思与 accomplish 相近。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/achieve",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i34338"
+  },
+  {
+    "id": "acquire-wordnet-i32803",
+    "wordId": "acquire",
+    "category": "新知",
+    "english": "You can **acquire** knowledge as well as a physical object.",
+    "chinese": "既可以**获得**有形的物品，也可以获得知识。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/acquire",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i32803"
+  },
+  {
+    "id": "adapt-wordnet-i22462",
+    "wordId": "adapt",
+    "category": "新知",
+    "english": "To **adapt** to a new environment is to change in ways that help you fit it.",
+    "chinese": "**适应**新环境，就是作出改变，让自己能在新环境中生活或工作。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/adapt",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i22462"
+  },
+  {
+    "id": "adequate-wordnet-i12938",
+    "wordId": "adequate",
+    "category": "新知",
+    "english": "Something **adequate** meets the need, even if it is not excellent.",
+    "chinese": "**足够的**东西能满足需要，但不一定出色。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/adequate",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i12938"
+  },
+  {
+    "id": "adjust-wordnet-i22462",
+    "wordId": "adjust",
+    "category": "新知",
+    "english": "People can **adjust** to a new routine by changing their habits.",
+    "chinese": "人们可以通过改变习惯，来**适应**新的日常安排。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/adjust",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i22462"
+  },
+  {
+    "id": "admire-wordnet-i30865",
+    "wordId": "admire",
+    "category": "新知",
+    "english": "If you **admire** someone, you can look up to them without trying to imitate everything they do.",
+    "chinese": "你可以**钦佩**一个人，却不必模仿对方做的每一件事。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/admire",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i30865"
+  },
+  {
+    "id": "adopt-wordnet-i23789",
+    "wordId": "adopt",
+    "category": "新知",
+    "english": "In a family context, to **adopt** a child is to take them into the family.",
+    "chinese": "在家庭语境中，**收养**孩子是指让孩子成为家庭的一员。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/adopt",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i23789"
+  },
+  {
+    "id": "affect-wordnet-i30577",
+    "wordId": "affect",
+    "category": "新知",
+    "english": "A story can **affect** a reader by moving them emotionally.",
+    "chinese": "故事可以**感动**读者，也就是触动对方的感情。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/affect",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i30577"
+  },
+  {
+    "id": "approach-wordnet-i40351",
+    "wordId": "approach",
+    "category": "新知",
+    "english": "An **approach** to a problem is a way of dealing with it, not a path you walk along.",
+    "chinese": "解决问题的 **方法** 指处理它的方式，不是脚下走的路。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/approach",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i40351"
+  },
+  {
+    "id": "assume-wordnet-i33665",
+    "wordId": "assume",
+    "category": "新知",
+    "english": "To **assume** responsibility is to take it on, not to guess that it exists.",
+    "chinese": "**承担**责任，就是把责任接过来，而不是假定它存在。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/assume",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i33665"
+  },
+  {
+    "id": "smile-asaf-kit-bag",
+    "wordId": "smile",
+    "category": "歌词",
+    "english": "**Smile**, smile, smile!",
+    "chinese": "**笑**一笑，再笑一笑！",
+    "source": "George Asaf / Felix Powell《Pack Up Your Troubles》· 1915 年乐谱（副歌节选）",
+    "url": "https://www.loc.gov/item/2013567401/"
+  },
+  {
+    "id": "stream-taylor-old-mill",
+    "wordId": "stream",
+    "category": "歌词",
+    "english": "By the old mill **stream**, where I first met you",
+    "chinese": "在旧磨坊旁的**溪流**边，那是我初次遇见你的地方。",
+    "source": "Tell Taylor《Down by the Old Mill Stream》· 1910 年乐谱（节选）",
+    "url": "https://library.duke.edu/rubenstein/scriptorium/sheetmusic/lyrics/Taylor__Down_by_the_old_mill_stream.html"
+  },
+  {
+    "id": "stranger-wayfaring",
+    "wordId": "stranger",
+    "category": "歌词",
+    "english": "I am a poor, wayfaring **stranger**.",
+    "chinese": "我是个贫穷的**异乡人**，四处漂泊。",
+    "source": "美国传统民歌《Wayfaring Stranger》·《Christian Songster》1858 年版本",
+    "url": "https://hymnary.org/hymn/SH1991/457"
   }
 ]

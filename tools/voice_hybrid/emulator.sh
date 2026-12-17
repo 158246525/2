@@ -8,7 +8,11 @@ fi
 if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
-avd=wordrecall_api35
+api_level="${WORDRECALL_API_LEVEL:-35}"
+case "$api_level" in 31|35) ;; *) exit 1 ;; esac
+avd="wordrecall_hybrid_api${api_level}"
+partition_mib=3072
+if [[ "$api_level" = 31 ]]; then partition_mib=2048; fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 export ANDROID_AVD_HOME="$tmp/avd"
@@ -16,7 +20,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK location missing}}"
 emulator="$sdk/emulator/emulator"
 test -x "$emulator"
-printf "no\n" | avdmanager create avd --force --name "$avd" --path "$ANDROID_AVD_HOME/$avd.avd" --package "system-images;android-35;default;x86_64"
+printf "no\n" | avdmanager create avd --force --name "$avd" --path "$ANDROID_AVD_HOME/$avd.avd" --package "system-images;android-${api_level};default;x86_64"
 if ! "$emulator" -list-avds | grep -Fxq "$avd"; then
   avdmanager list avd >&2
   ls -la "$ANDROID_AVD_HOME" >&2
@@ -27,9 +31,9 @@ fi
 avd_config="$ANDROID_AVD_HOME/$avd.avd/config.ini"
 test -s "$avd_config"
 sed -i '/^disk[.]dataPartition[.]size[[:space:]]*=/d' "$avd_config"
-printf '\ndisk.dataPartition.size=3072M\n' >> "$avd_config"
+printf '\ndisk.dataPartition.size=%sM\n' "$partition_mib" >> "$avd_config"
 df -h "$ANDROID_AVD_HOME"
-"$emulator" -avd "$avd" -partition-size 3072 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
+"$emulator" -avd "$avd" -partition-size "$partition_mib" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
 emu=$!
 cleanup() {
   local status=$?
