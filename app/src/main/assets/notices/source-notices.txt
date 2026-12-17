@@ -1,0 +1,52 @@
+短句与词汇资料来源
+
+Open English Wordnet 2024。来源：https://en-word.net/downloads
+Open English Wordnet Community，由 Princeton WordNet 发展而来。CC BY 4.0：https://creativecommons.org/licenses/by/4.0/
+应用中的相关词汇新知以词义为依据，使用独立撰写的学习短句。
+
+Chinese Open Wordnet 1.1。来源：https://bond-lab.github.io/cow/
+相关词义通过同一跨语种义项对齐。完整版权与许可见下文。
+
+部分练习例句来自 Tatoeba，每条的原句作者和来源在例句旁显示。CC BY 2.0 FR：https://creativecommons.org/licenses/by/2.0/fr/
+相关中文例句为独立译写或自编练习，非每日一句出处。
+
+部分每日一句据所列台词、歌词、哲学文本或科普来源节选或改写。改写内容标注“据原文改写”。
+
+离线语音为合成语音，不是人声录音。模型来源 Kokoro-82M-v1.1-zh（Apache 2.0），本地引擎 Sherpa-ONNX。模型许可证随 APK 附带。
+
+
+==== Chinese Open Wordnet 许可全文 ====
+
+Copyright: 2013, 2014 Francis Bond, Shan Wang
+           2015-2022 Francis Bond, Luís Morgado da Costa
+           2023-2026 Francis Bond
+
+Chinese Open WordNet
+
+This software and database is being provided to you, the LICENSEE
+under the following license.  By obtaining, using and/or copying this
+software and database, you agree that you have read, understood, and
+will comply with these terms and conditions:
+  
+  Permission to use, copy, modify and distribute this software and
+  database and its documentation for any purpose and without fee or
+  royalty is hereby granted, provided that you agree to comply with
+  the following copyright notice and statements, including the
+  disclaimer, and that the same appear on ALL copies of the software,
+  database and documentation, including modifications that you make
+  for internal use or for distribution.
+  
+Chinese Open Wordnet Copyright 2013,2014 by Francis Bond and Shan
+Wang; 2015-2022 by Francis Bond and Luís Morgado da Costa; 2023-2026
+by Francis Bond.  All rights reserved.
+  
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND WE MAKE NO
+REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED.  BY WAY OF EXAMPLE,
+BUT NOT LIMITATION, WE MAKE NO REPRESENTATIONS OR WARRANTIES OF
+MERCHANTABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE
+ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
+  
+Title to copyright in this software, database and any associated
+documentation shall at all times remain with the copyright holders and
+LICENSEE agrees to preserve same.
