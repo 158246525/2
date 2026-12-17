@@ -11,6 +11,15 @@ class LearningProgressStore(context: Context) {
     fun masteredIds(): Set<String> = prefs.getStringSet(KEY_MASTERED, emptySet())?.toSet() ?: emptySet()
     fun favoriteIds(): Set<String> = prefs.getStringSet(KEY_FAVORITES, emptySet())?.toSet() ?: emptySet()
 
+    fun dailyFavoriteIds(): Set<String> = prefs.getStringSet(KEY_DAILY_FAVORITES, emptySet())?.toSet() ?: emptySet()
+
+    fun toggleDailyFavorite(cardId: String): Set<String> {
+        val current = dailyFavoriteIds()
+        val next = if (cardId in current) current - cardId else current + cardId
+        prefs.edit().putStringSet(KEY_DAILY_FAVORITES, next).apply()
+        return next
+    }
+
     fun setMastered(wordId: String, mastered: Boolean) {
         val ids = masteredIds().toMutableSet()
         if (mastered) ids.add(wordId) else ids.remove(wordId)
@@ -67,6 +76,7 @@ class LearningProgressStore(context: Context) {
         return JSONObject()
             .put("mastered_ids", JSONArray(masteredIds().sorted()))
             .put("favorite_ids", JSONArray(favoriteIds().sorted()))
+            .put("daily_favorite_ids", JSONArray(dailyFavoriteIds().sorted()))
             .put("word_stats", stats)
             .put("playback_cursor", cursor ?: JSONObject.NULL)
     }
@@ -79,6 +89,7 @@ class LearningProgressStore(context: Context) {
         val editor = prefs.edit()
             .putStringSet(KEY_MASTERED, readIds("mastered_ids"))
             .putStringSet(KEY_FAVORITES, readIds("favorite_ids"))
+            .putStringSet(KEY_DAILY_FAVORITES, readIds("daily_favorite_ids"))
             .putString(KEY_STATS, (snapshot.optJSONObject("word_stats") ?: JSONObject()).toString())
         val cursor = snapshot.optJSONObject("playback_cursor")
         if (cursor == null) editor.remove(KEY_CURSOR) else editor.putString(KEY_CURSOR, cursor.toString())
@@ -100,6 +111,7 @@ class LearningProgressStore(context: Context) {
     private companion object {
         const val KEY_MASTERED = "mastered_ids"
         const val KEY_FAVORITES = "favorite_ids"
+        const val KEY_DAILY_FAVORITES = "daily_favorite_ids"
         const val KEY_STATS = "word_stats"
         const val KEY_CURSOR = "playback_cursor"
     }

@@ -1,6 +1,14 @@
 package com.wordrecall.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.wordrecall.app.data.DailyCard
+import com.wordrecall.app.data.DailyCardStore
+import com.wordrecall.app.data.MarkedLine
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,7 +69,10 @@ private fun LearningApp(words: List<WordEntry>) {
     val queueStore = remember(context) { PlaybackQueueStore(context) }
     var restoreAttempted by remember { mutableStateOf(false) }
     var mastered by remember { mutableStateOf(progressStore.masteredIds()) }
-    var favorites by remember { mutableStateOf(progressStore.favoriteIds()) }
+    val dailyStore = remember(context) { DailyCardStore(context) }
+    var favorites by remember { mutableStateOf(progressStore.dailyFavoriteIds()) }
+    var daily by remember { mutableStateOf<DailyCard?>(null) }
+    var favoriteCategory by remember { mutableStateOf("新知") }
     var audioNotice by remember { mutableStateOf("就绪") }
     var restoringSession by remember { mutableStateOf(false) }
     val essayStore = remember(context) { EssayStore(context) }
@@ -84,7 +95,7 @@ private fun LearningApp(words: List<WordEntry>) {
             val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("无法读取文件")
             backupStore.importString(raw)
             mastered = progressStore.masteredIds()
-            favorites = progressStore.favoriteIds()
+            favorites = progressStore.dailyFavoriteIds()
             essays = essayStore.all()
             settingsNotice = "备份已导入，学习记录和作文已恢复。"
         }.onFailure { settingsNotice = "导入失败：${it.message}" }
@@ -92,6 +103,9 @@ private fun LearningApp(words: List<WordEntry>) {
 
     val available = remember(words, category, mastered) { words.filter { it.category == category && it.id !in mastered } }
     val current = queue.getOrNull(queueIndex)
+    LaunchedEffect(tab, queueIndex, current?.word?.id) {
+        daily = if (tab == "开始学习") current?.let { dailyStore.next(it.word.id) } else null
+    }
     LaunchedEffect(queueIndex, current?.word?.id) {
         current?.let { progressStore.recordExposure(it.word.id) }
     }
@@ -257,7 +271,6 @@ private fun LearningApp(words: List<WordEntry>) {
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { favorites = if (favorites.contains(current.word.id)) { progressStore.toggleFavorite(current.word.id); favorites - current.word.id } else { progressStore.toggleFavorite(current.word.id); favorites + current.word.id } }, modifier = Modifier.weight(1f)) { Text(if (current.word.id in favorites) "★ 已收藏" else "☆ 收藏单词") }
                             OutlinedButton(onClick = {
                                 mastered = mastered + current.word.id
                                 progressStore.setMastered(current.word.id, true)
@@ -281,11 +294,29 @@ private fun LearningApp(words: List<WordEntry>) {
                                 }
                             }, enabled = current.word.id in mastered, modifier = Modifier.weight(1f)) { Text("移除") }
                         }
+                        daily?.takeIf { it.wordId == current.word.id }?.let { card ->
+                            DailyCardView(card, card.id in favorites) { favorites = progressStore.toggleDailyFavorite(card.id) }
+                        }
                         Text("音频状态：$audioNotice", color = Muted, fontSize = 11.sp)
                         TextButton(onClick = { audioBridge.stop(); queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear() }) { Text("结束本次学习", color = Muted) }
                     }
                     }
-                    "收藏" -> WordListSection("收藏的单词", words.filter { it.id in favorites }, emptyHint = "还没有收藏单词。学习时可点击「收藏单词」。")
+                    "收藏" -> {
+                        Text("收藏", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            DailyCardStore.categories.forEach { category ->
+                                FilterChip(selected = category == favoriteCategory,
+                                    onClick = { favoriteCategory = category }, label = { Text(category) })
+                            }
+                        }
+                        val saved = dailyStore.cards.filter { it.id in favorites && it.category == favoriteCategory }
+                        if (saved.isEmpty()) Text("还没有这个类别的收藏。可以在学习时收藏每日一句。", color = Muted)
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(saved, key = { it.id }) { card ->
+                                DailyCardView(card, true) { favorites = progressStore.toggleDailyFavorite(card.id) }
+                            }
+                        }
+                    }
                     "内容" -> {
                         Text("我的内容", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -395,4 +426,29 @@ private fun stepLabel(step: PlaybackStep): String = when (step.kind) {
     StepKind.EXAMPLE -> "英文例句 · 第 ${step.ordinal} 遍"
     StepKind.TRANSLATION -> "例句中文翻译"
     StepKind.RECALL -> "主动回忆"
+}
+
+@Composable
+private fun DailyCardView(card: DailyCard, saved: Boolean, onToggle: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("每日一句 · ${card.category}", color = Mint, fontWeight = FontWeight.Bold)
+            HighlightedDailyLine(card.english)
+            HighlightedDailyLine(card.chinese)
+            TextButton(onClick = {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(card.url))) }
+            }, contentPadding = PaddingValues(0.dp)) { Text(card.source, color = Muted, fontSize = 11.sp) }
+            OutlinedButton(onClick = onToggle) { Text(if (saved) "★ 已收藏" else "☆ 收藏本句") }
+        }
+    }
+}
+
+@Composable
+private fun HighlightedDailyLine(line: MarkedLine) {
+    Text(buildAnnotatedString {
+        append(line.before)
+        withStyle(SpanStyle(color = Mint, fontWeight = FontWeight.Bold)) { append(line.focus) }
+        append(line.after)
+    }, color = Color.White, fontSize = 15.sp)
 }
