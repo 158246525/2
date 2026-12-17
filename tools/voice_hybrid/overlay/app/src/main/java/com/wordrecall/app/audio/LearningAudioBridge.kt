@@ -81,8 +81,8 @@ class LearningAudioBridge(
         for ((q, scheduled) in queue.withIndex()) {
             val word = scheduled.word
             for ((s, step) in stepLists[q].withIndex()) {
-                val path = if (step.kind == StepKind.RECALL) {
-                    "pauses/recall-${recallMillis}.mp3"
+                val path = if (step.kind == StepKind.RECALL || step.kind == StepKind.BREATH) {
+                    "pauses/recall-${if (step.kind == StepKind.BREATH) 1000 else recallMillis}.mp3"
                 } else {
                     val k = Triple(word.id, step.kind, if (step.kind in setOf(StepKind.EXAMPLE, StepKind.TRANSLATION)) step.exampleIndex else 0)
                     if (!paths.containsKey(k)) paths[k] = catalog.pathFor(word, step, accent)
@@ -100,7 +100,10 @@ class LearningAudioBridge(
                     .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(asset).build())
                     .setMediaId("$id/$q/$s")
                     .setMediaMetadata(MediaMetadata.Builder().setTitle(word.word).setArtist("高频英语记忆")
-                        .setExtras(Bundle().apply { putString(LearningPlaybackService.WORD_ID_KEY, word.id) }).build())
+                        .setExtras(Bundle().apply {
+                            putString(LearningPlaybackService.WORD_ID_KEY, word.id)
+                            putString(LearningPlaybackService.STEP_KIND_KEY, step.kind.name)
+                        }).build())
                     .build()
             }
         }

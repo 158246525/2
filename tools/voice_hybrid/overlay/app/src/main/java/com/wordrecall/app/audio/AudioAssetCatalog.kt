@@ -36,6 +36,7 @@ class AudioAssetCatalog(private val context: Context) {
             StepKind.WORD -> english?.optString("word")
             StepKind.SPELLING -> english?.optString("spelling")
             StepKind.MEANING -> item.optJSONObject("zh")?.optString("definitions")
+            StepKind.CORE_GLOSS -> "audio/zh/${word.id}/core.mp3"
             StepKind.EXAMPLE -> item.optJSONArray("examples")?.let { examples ->
                 val index = step.exampleIndex
                 if (examples.length() == 0) null else examples.optJSONObject(index)?.optString(if (accent == Accent.US) "english" else "englishUk")
@@ -44,7 +45,7 @@ class AudioAssetCatalog(private val context: Context) {
                 val index = step.exampleIndex
                 if (examples.length() == 0) null else examples.optJSONObject(index)?.optString("chinese")
             }
-            StepKind.RECALL -> null // silent media is selected by duration in the playback bridge
+            StepKind.RECALL, StepKind.BREATH -> null // silent media is selected by duration in the playback bridge
         }
         return relative?.takeIf { it.isNotBlank() && it != "null" && uriFor(it) != null }
     }

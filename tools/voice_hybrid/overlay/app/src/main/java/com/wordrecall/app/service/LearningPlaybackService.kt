@@ -45,7 +45,10 @@ class LearningPlaybackService : MediaSessionService() {
                         progress.recordExposure(wordId)
                         lastExposure = exposureKey
                     }
-                    if (debug) Log.d("WordRecallPlayback", "playing queue=${cursor[1]} step=${cursor[2]}")
+                    if (debug) {
+                        val kind = item.mediaMetadata.extras?.getString(STEP_KIND_KEY).orEmpty()
+                        Log.d("WordRecallPlayback", "playing queue=${cursor[1]} step=${cursor[2]} kind=$kind")
+                    }
                 }
             })
         }
@@ -75,7 +78,8 @@ class LearningPlaybackService : MediaSessionService() {
         mediaSession.takeIf { controllerInfo.uid == Process.myUid() || controllerInfo.isTrusted }
 
     companion object {
-        internal const val WORD_ID_KEY = "wordrecall_word_id"
+        internal const val STEP_KIND_KEY = "step_kind"
+        const val WORD_ID_KEY = "wordrecall_word_id"
         private val LOCAL_AUDIO = Regex("asset:///((audio/(en-us|en-uk|zh)/[a-z0-9-]+/[a-z0-9_]+)|(pauses/recall-(1000|2500|3500)))[.]mp3")
     }
 

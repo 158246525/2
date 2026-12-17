@@ -70,6 +70,15 @@ for attempt in $(seq 1 170); do
 done
 cat "$tmp/playback.log"
 test "$advanced" = 1 || { echo "Expected playback at three queue positions"; exit 1; }
+grep -q 'playing queue=0 step=0 kind=WORD' "$tmp/playback.log"
+grep -q 'playing queue=0 step=1 kind=CORE_GLOSS' "$tmp/playback.log"
+grep -q 'playing queue=0 step=2 kind=BREATH' "$tmp/playback.log"
+grep -q 'playing queue=1 step=1 kind=CORE_GLOSS' "$tmp/playback.log"
+if grep -q 'kind=RECALL' "$tmp/playback.log"; then
+  echo "Default follow-along must not ask for active recall"
+  exit 1
+fi
+echo "Passed: the default follow-along played adjacent English and Mandarin glosses, with no recall steps."
 screen_off
 adb shell dumpsys activity services com.wordrecall.ttshybrid > "$tmp/service.log"
 grep -q 'isForeground=true' "$tmp/service.log" || { echo "No foreground playback service"; cat "$tmp/service.log"; exit 1; }

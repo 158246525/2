@@ -61,10 +61,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun LearningApp(words: List<WordEntry>) {
-    var accent by remember { mutableStateOf(Accent.US) }
-    var mode by remember { mutableStateOf("高频记忆") }
-    var count by remember { mutableIntStateOf(30) }
-    var category by remember { mutableStateOf("gaokao") }
+    var mode by remember { mutableStateOf(FOLLOW_ALONG_MODE) }
     var tab by remember { mutableStateOf("开始学习") }
     var queue by remember { mutableStateOf(emptyList<ScheduledWord>()) }
     var queueIndex by remember { mutableIntStateOf(0) }
@@ -72,12 +69,25 @@ private fun LearningApp(words: List<WordEntry>) {
     var paused by remember { mutableStateOf(true) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val playbackPrefs = remember(context) { context.getSharedPreferences("playback_options", 0) }
+    var accent by remember { mutableStateOf(
+        if (playbackPrefs.getString("default_accent", "") == Accent.UK.name) Accent.UK else Accent.US
+    ) }
+    var count by remember { mutableIntStateOf(playbackPrefs.getInt("count", 8).coerceIn(1, 100)) }
+    var category by remember { mutableStateOf(
+        playbackPrefs.getString("category", "gaokao").takeIf { it in setOf("gaokao", "cet4") } ?: "gaokao"
+    ) }
+    val followAlongStore = remember(context) { FollowAlongGroupStore(context) }
+    var groupRevision by remember { mutableIntStateOf(0) }
     var shuffleWords by remember { mutableStateOf(playbackPrefs.getBoolean("shuffle", true)) }
     var stageOrder by remember { mutableStateOf(
         PlaybackStage.decode(playbackPrefs.getString("stages", "").orEmpty())
     ) }
     var sessionStageOrder by remember { mutableStateOf(stageOrder) }
-    var newWordsOnly by remember { mutableStateOf(true) }
+    var newWordsOnly by remember { mutableStateOf(playbackPrefs.getBoolean("new_only", true)) }
+    LaunchedEffect(count, category, newWordsOnly) {
+        playbackPrefs.edit().putInt("count", count).putString("category", category)
+            .putBoolean("new_only", newWordsOnly).apply()
+    }
     var showOrderEditor by remember { mutableStateOf(false) }
     var sourceNotices by remember { mutableStateOf<String?>(null) }
     val progressStore = remember(context) { LearningProgressStore(context) }
@@ -130,11 +140,21 @@ private fun LearningApp(words: List<WordEntry>) {
     val available = remember(words, category, mastered, exposed, newWordsOnly) {
         eligibleVocabulary(words, category, mastered, exposed, newWordsOnly)
     }
+    val followAlongKey = "$category.$count.$shuffleWords.$newWordsOnly"
+    val categoryBank = remember(words, category) { words.filter { it.category == category } }
+    val localDay = java.time.LocalDate.now().toEpochDay()
+    val savedGroup = remember(followAlongKey, localDay, groupRevision) { followAlongStore.read(followAlongKey) }
+    val reusable = remember(savedGroup, categoryBank, mastered, localDay) {
+        reusableFollowAlongWords(savedGroup, categoryBank, mastered, localDay)
+    }
+    val followAlong = mode == FOLLOW_ALONG_MODE
+    val playableCount = if (followAlong && reusable.isNotEmpty()) reusable.size else minOf(count, available.size)
     LaunchedEffect(tab, queueIndex, current?.word?.id) {
         daily = if (tab == "开始学习") current?.let { dailyStore.next(it.word.id) } else null
     }
     val settings = remember(accent, mode, sessionStageOrder) {
         when (mode) {
+            FOLLOW_ALONG_MODE -> RecallSettings(accent = accent, followAlong = true, recallPauseMillis = 1000)
             "强化训练" -> RecallSettings(accent = accent, wordRepeats = 3, exampleRepeats = 2, recallPauseMillis = 3500)
             "快速浏览" -> RecallSettings(accent = accent, wordRepeats = 1, spellingEnabled = false, meaningEnabled = true, examplesEnabled = true, exampleRepeats = 1, recallPauseMillis = 1000)
             else -> RecallSettings(accent = accent)
@@ -221,7 +241,7 @@ private fun LearningApp(words: List<WordEntry>) {
                             }) { Text("上移") }
                         }
                     }
-                    Text("回忆停顿始终在最后。快速浏览会跳过拼写。", fontSize = 12.sp)
+                    Text("轻松跟读会保留紧挨的英中词对。强化训练可调整顺序，快速浏览跳过拼写。", fontSize = 12.sp)
                     TextButton(onClick = { stageOrder = draft; showOrderEditor = false
                         playbackPrefs.edit().putString("stages", draft.joinToString(",") { it.name }).apply()
                     }) { Text("保存顺序") }
@@ -252,11 +272,25 @@ private fun LearningApp(words: List<WordEntry>) {
                                         audioBridge.stop()
                                         essayPlayingId = null
                                     }
-                                    val chosen = chooseVocabulary(available, count, shuffleWords)
-                                    sessionStageOrder = stageOrder
-                                    queue = engine.interleave(chosen, progressStore.weakWordIds())
-                                    queueIndex = 0; stepIndex = 0; paused = false
-                                }, enabled = available.isNotEmpty(), modifier = Modifier.fillMaxWidth().semantics { contentDescription = "开始本轮单词学习" }, shape = RoundedCornerShape(14.dp)) { Text("生成学习队列 · ${minOf(count, available.size)} 词") }
+                                    val next = if (followAlong) {
+                                        val day = java.time.LocalDate.now().toEpochDay()
+                                        val liveMastered = progressStore.masteredIds()
+                                        val eligible = eligibleVocabulary(words, category, liveMastered, progressStore.exposedIds(), newWordsOnly)
+                                        val group = selectFollowAlongGroup(followAlongStore.read(followAlongKey),
+                                            categoryBank, eligible, liveMastered, day, count, shuffleWords)
+                                        followAlongStore.save(followAlongKey, group)
+                                        groupRevision++
+                                        val byId = categoryBank.associateBy { it.id }
+                                        engine.followAlongQueue(group.ids.mapNotNull(byId::get))
+                                    } else engine.interleave(chooseVocabulary(available, count, shuffleWords), progressStore.weakWordIds())
+                                    if (next.isNotEmpty()) {
+                                        sessionStageOrder = stageOrder
+                                        queue = next
+                                        queueIndex = 0; stepIndex = 0; paused = false
+                                    }
+                                }, enabled = playableCount > 0, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "开始本轮单词学习" }, shape = RoundedCornerShape(14.dp)) {
+                                    Text(if (followAlong) "开始跟读 · $playableCount 词" else "生成学习队列 · $playableCount 词")
+                                }
                                 Text("词库范围", color = Color.White)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FilterChip(selected = category == "gaokao", onClick = { category = "gaokao" }, label = { Text("高考词汇") })
@@ -266,7 +300,7 @@ private fun LearningApp(words: List<WordEntry>) {
                                     FilterChip(selected = newWordsOnly, onClick = { newWordsOnly = true }, label = { Text("未学习") })
                                     FilterChip(selected = !newWordsOnly, onClick = { newWordsOnly = false }, label = { Text("全部未掌握") })
                                 }
-                                if (newWordsOnly && available.isEmpty()) {
+                                if (newWordsOnly && playableCount == 0) {
                                     Text("这个词库没有新词了，可切换到全部未掌握。", color = Muted, fontSize = 12.sp)
                                 }
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -277,22 +311,23 @@ private fun LearningApp(words: List<WordEntry>) {
                                 Slider(value = count.toFloat(), onValueChange = { count = it.toInt().coerceIn(1, 100) }, valueRange = 1f..100f)
                                 Text("记忆模式", color = Color.White)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("高频记忆", "强化训练", "快速浏览").forEach { item -> FilterChip(selected = mode == item, onClick = { mode = item }, label = { Text(item, fontSize = 11.sp) }) }
+                                    PLAYBACK_MODES.forEach { item -> FilterChip(selected = mode == item, onClick = { mode = item }, label = { Text(item, fontSize = 11.sp) }) }
                                 }
                                 Text("英文音色", color = Color.White)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(selected = accent == Accent.US, onClick = { accent = Accent.US }, label = { Text("美式 US") })
-                                    FilterChip(selected = accent == Accent.UK, onClick = { accent = Accent.UK }, label = { Text("英式 UK") })
+                                    FilterChip(selected = accent == Accent.US, onClick = { accent = Accent.US; playbackPrefs.edit().putString("default_accent", accent.name).apply() }, label = { Text("美式 US") })
+                                    FilterChip(selected = accent == Accent.UK, onClick = { accent = Accent.UK; playbackPrefs.edit().putString("default_accent", accent.name).apply() }, label = { Text("英式 UK") })
                                 }
 
-                                Text("播放策略：首次学习后穿插旧词复现；薄弱词可提高复现频率。", color = Muted, fontSize = 12.sp)
+                                Text(if (followAlong) "英中相邻、固定顺序，最多连用三个学习日。不用答题，想跟就跟。"
+                                    else "按当前模式生成复习队列。", color = Muted, fontSize = 12.sp)
                             }
                         }
                     } else {
-                        Text("高频记忆训练", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Text(if (followAlong) FOLLOW_ALONG_MODE else "高频记忆训练", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("队列 ${queueIndex + 1} / ${queue.size}", color = Muted, fontSize = 12.sp)
-                            Text(if (current.isReview) "间隔复现" else "首次学习", color = Mint, fontSize = 12.sp)
+                            Text(if (followAlong) "固定顺序复播" else if (current.isReview) "间隔复现" else "首次学习", color = Mint, fontSize = 12.sp)
                         }
                         LinearProgressIndicator(progress = { (queueIndex + 1).toFloat() / queue.size.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), color = Mint)
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
@@ -305,6 +340,8 @@ private fun LearningApp(words: List<WordEntry>) {
                                 Text("步骤 ${stepIndex + 1} / ${steps.size}", color = Muted, fontSize = 12.sp)
                                 when (step?.kind) {
                                     StepKind.SPELLING -> Text(current.word.word.uppercase().toCharArray().joinToString(" · "), color = Color.White, fontSize = 19.sp)
+                                    StepKind.CORE_GLOSS -> Text(current.word.definitions.firstOrNull()?.meaning.orEmpty(), color = Color.White, fontSize = 17.sp)
+                                    StepKind.BREATH -> Unit
                                     StepKind.MEANING -> Text(current.word.definitions.joinToString("；") { "${it.partOfSpeech} ${it.meaning}" }, color = Color.White, fontSize = 17.sp)
                                     StepKind.EXAMPLE, StepKind.TRANSLATION -> {
                                         val example = current.word.examples.getOrNull(step?.exampleIndex ?: 0)
@@ -427,21 +464,12 @@ private fun LearningApp(words: List<WordEntry>) {
                         if (contentTab == "已掌握") {
                             WordListSection("已掌握单词", words.filter { it.id in mastered }, emptyHint = "标记掌握的单词会保存在这里。")
                         } else {
-                            if (selectedEssayId == null) {
-                                OutlinedTextField(value = essayTitle, onValueChange = { essayTitle = it }, label = { Text("作文标题") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                                OutlinedTextField(value = essayText, onValueChange = { essayText = it }, label = { Text("粘贴英文作文，系统自动分句") }, modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp), minLines = 3)
-                                Button(onClick = {
-                                    val saved = essayStore.add(essayTitle, essayText)
-                                    if (saved != null) {
-                                        essays = essayStore.all()
-                                        essayTitle = ""
-                                        essayText = ""
-                                        selectedEssayId = saved.id
-                                        selectedSentence = 0
-                                        essayStatus = ""
-                                    }
-                                }, enabled = essayText.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("保存作文") }
-                            }
+                            OutlinedTextField(value = essayTitle, onValueChange = { essayTitle = it }, label = { Text("作文标题") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(value = essayText, onValueChange = { essayText = it }, label = { Text("粘贴英文作文，系统自动分句") }, modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp), minLines = 3)
+                            Button(onClick = {
+                                val saved = essayStore.add(essayTitle, essayText)
+                                if (saved != null) { essays = essayStore.all(); essayTitle = ""; essayText = "" }
+                            }, enabled = essayText.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("保存作文") }
                             if (essays.isEmpty()) Text("还没有作文。粘贴英文文章即可导入。", color = Muted)
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(essays, key = { it.id }) { essay ->
@@ -464,13 +492,15 @@ private fun LearningApp(words: List<WordEntry>) {
                                                 }) { Text("删除") }
                                             }
                                             Text("${essay.sentences.size} 句", color = Muted, fontSize = 12.sp)
-                                            TextButton(onClick = {
-                                                selectedEssayId = if (selectedEssayId == essay.id) null else essay.id
-                                                selectedSentence = 0
-                                                essayStatus = ""
-                                            }) { Text(if (selectedEssayId == essay.id) "收起逐句内容" else "逐句学习") }
+                                            TextButton(onClick = { selectedEssayId = if (selectedEssayId == essay.id) null else essay.id; selectedSentence = 0 }) { Text(if (selectedEssayId == essay.id) "收起逐句内容" else "逐句学习") }
                                             if (selectedEssayId == essay.id) {
                                                 val sentence = essay.sentences.getOrNull(selectedSentence)
+                                                Text("${selectedSentence + 1} / ${essay.sentences.size}", color = Mint, fontSize = 12.sp)
+                                                Text(sentence.orEmpty(), color = Color.White, lineHeight = 24.sp)
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence - 1).coerceAtLeast(0) }, enabled = selectedSentence > 0) { Text("上一句") }
+                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex) }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
+                                                }
                                                 Button(
                                                     enabled = queue.isEmpty() && !essayPreparing,
                                                     onClick = {
@@ -499,16 +529,8 @@ private fun LearningApp(words: List<WordEntry>) {
                                                             }
                                                         }
                                                     },
-                                                    modifier = Modifier.fillMaxWidth().semantics {
-                                                        contentDescription = if (essayPlayingId == essay.id && !paused) "暂停作文朗读" else "朗读当前作文"
-                                                    },
+                                                    modifier = Modifier.fillMaxWidth(),
                                                 ) { Text(if (essayPlayingId == essay.id && !paused) "暂停朗读" else "从本句开始朗读") }
-                                                Text("${selectedSentence + 1} / ${essay.sentences.size}", color = Mint, fontSize = 12.sp)
-                                                Text(sentence.orEmpty(), color = Color.White, lineHeight = 24.sp)
-                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence - 1).coerceAtLeast(0) }, enabled = selectedSentence > 0) { Text("上一句") }
-                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex) }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
-                                                }
                                                 if (queue.isNotEmpty()) Text("请先结束单词学习队列。", color = Muted, fontSize = 11.sp)
                                                 if (essayStatus.isNotBlank()) Text(essayStatus, color = Muted, fontSize = 11.sp)
                                                 Text("离线合成语音，非真人录制。", color = Muted, fontSize = 11.sp)
@@ -600,6 +622,8 @@ private fun stepLabel(step: PlaybackStep): String = when (step.kind) {
     StepKind.WORD -> "单词复述 · 第 ${step.ordinal} 遍"
     StepKind.SPELLING -> "逐字母拼写"
     StepKind.MEANING -> "中文释义"
+    StepKind.CORE_GLOSS -> "核心中文词义"
+    StepKind.BREATH -> "换气停顿"
     StepKind.EXAMPLE -> "英文例句 · 第 ${step.ordinal} 遍"
     StepKind.TRANSLATION -> "例句中文翻译"
     StepKind.RECALL -> "主动回忆"
