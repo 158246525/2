@@ -21,7 +21,9 @@ import re
 import sys
 from xml.etree import ElementTree
 for node in ElementTree.parse(sys.argv[1]).iter("node"):
-    if node.get("text", "").startswith("生成学习队列"):
+    if node.get("package") != "com.wordrecall.app":
+        continue
+    if node.get("enabled") != "false" and ("生成学习队列" in node.get("text", "") or "开始本轮单词学习" in node.get("content-desc", "")):
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
         if x2>x1 and y2>y1:
             print((x1+x2)//2, (y1+y2)//2)
@@ -34,7 +36,17 @@ PY2
   fi
   adb shell input swipe 500 1350 500 680 280
 done
-test -n "${xy:-}"
+if [[ -z "${xy:-}" ]]; then
+  python3 - "$tmp/screen.xml" <<'UI'
+import sys
+from xml.etree import ElementTree
+for n in ElementTree.parse(sys.argv[1]).iter("node"):
+    if n.get("text") or n.get("content-desc"):
+        print(n.get("package"), n.get("text"), n.get("content-desc"), n.get("bounds"), n.get("enabled"))
+UI
+  echo "The fixture could not locate the visible enabled start control." >&2
+  exit 1
+fi
 read -r x y <<< "$xy"
 adb logcat -c
 adb shell input tap "$x" "$y"

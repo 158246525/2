@@ -23,6 +23,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -222,6 +224,12 @@ private fun LearningApp(words: List<WordEntry>) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("本次学习", color = Color.White, fontWeight = FontWeight.SemiBold)
                                 Text("本地词库  ${words.size} 词 · 可选 ${available.size} 词", color = Muted, fontSize = 13.sp)
+                                Button(onClick = {
+                                    val chosen = chooseVocabulary(available, count, shuffleWords)
+                                    sessionStageOrder = stageOrder
+                                    queue = engine.interleave(chosen, progressStore.weakWordIds())
+                                    queueIndex = 0; stepIndex = 0; paused = false
+                                }, enabled = available.isNotEmpty(), modifier = Modifier.fillMaxWidth().semantics { contentDescription = "开始本轮单词学习" }, shape = RoundedCornerShape(14.dp)) { Text("生成学习队列 · ${minOf(count, available.size)} 词") }
                                 Text("词库范围", color = Color.White)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FilterChip(selected = category == "gaokao", onClick = { category = "gaokao" }, label = { Text("高考词汇") })
@@ -249,12 +257,7 @@ private fun LearningApp(words: List<WordEntry>) {
                                     FilterChip(selected = accent == Accent.US, onClick = { accent = Accent.US }, label = { Text("美式 US") })
                                     FilterChip(selected = accent == Accent.UK, onClick = { accent = Accent.UK }, label = { Text("英式 UK") })
                                 }
-                                Button(onClick = {
-                                    val chosen = chooseVocabulary(available, count, shuffleWords)
-                                    sessionStageOrder = stageOrder
-                                    queue = engine.interleave(chosen, progressStore.weakWordIds())
-                                    queueIndex = 0; stepIndex = 0; paused = false
-                                }, enabled = available.isNotEmpty(), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("生成学习队列 · ${minOf(count, available.size)} 词") }
+
                                 Text("播放策略：首次学习后穿插旧词复现；薄弱词可提高复现频率。", color = Muted, fontSize = 12.sp)
                             }
                         }
