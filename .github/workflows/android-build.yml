@@ -8,7 +8,8 @@ on:
       - 'app/**'
       - '*.gradle.kts'
       - 'gradle.properties'
-      - 'tools/android_startup_smoke.sh'
+      - 'tools/android_*smoke.sh'
+      - 'tools/make_playback_test_fixture.py'
       - '.github/workflows/android-build.yml'
 
 permissions:
@@ -56,7 +57,15 @@ jobs:
           test -s app/build/outputs/apk/debug/app-debug.apk
           sha256sum app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Verify clean offline startup on Android 15 emulator
+      - name: Build separate playback test fixture (not distributed)
+        shell: bash
+        run: |
+          fixture="$RUNNER_TEMP/wordrecall-playback-fixture"
+          python3 tools/make_playback_test_fixture.py "$fixture"
+          gradle --no-daemon -p "$fixture" assembleDebug
+          echo "WORDRECALL_FIXTURE_APK=$fixture/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+
+      - name: Verify clean offline startup and screen-off playback on Android 15 emulator
         shell: bash
         run: bash tools/android_startup_smoke.sh
 

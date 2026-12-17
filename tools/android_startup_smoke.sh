@@ -55,3 +55,7 @@ PY
 adb logcat -d -b crash > "$tmp/crash.log"
 if grep -q "Process: com.wordrecall.app" "$tmp/crash.log"; then cat "$tmp/crash.log" >&2; exit 1; fi
 echo "Passed: clean install and visible Chinese study UI while Wi-Fi and cellular data were disabled."
+
+if [[ -n "${WORDRECALL_FIXTURE_APK:-}" ]]; then
+   bash tools/android_screenoff_smoke.sh "$WORDRECALL_FIXTURE_APK"
+fi

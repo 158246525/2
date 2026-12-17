@@ -63,7 +63,7 @@ private fun LearningApp(words: List<WordEntry>) {
     var mastered by remember { mutableStateOf(progressStore.masteredIds()) }
     var favorites by remember { mutableStateOf(progressStore.favoriteIds()) }
     var audioNotice by remember { mutableStateOf("就绪") }
-    var restartPlaybackToken by remember { mutableIntStateOf(0) }
+    var restoringSession by remember { mutableStateOf(false) }
     val essayStore = remember(context) { EssayStore(context) }
     val backupStore = remember(context) { LocalBackup(context) }
     var essays by remember { mutableStateOf(essayStore.all()) }
@@ -105,64 +105,53 @@ private fun LearningApp(words: List<WordEntry>) {
     val engine = remember(settings) { RecallEngine(settings) }
     val steps = remember(current, engine) { current?.let { engine.stepsFor(it.word) }.orEmpty() }
     val step = steps.getOrNull(stepIndex)
-    LaunchedEffect(engine, words) {
-        if (!restoreAttempted) {
-            val saved = queueStore.restore(words, engine)
-            if (saved != null) {
-                queue = saved.queue
-                queueIndex = saved.queueIndex
-                stepIndex = saved.stepIndex
-                paused = true
-            }
-            restoreAttempted = true
+    LaunchedEffect(words) {
+        queueStore.restore(words)?.let { saved ->
+            accent = saved.accent
+            mode = saved.mode
+            queue = saved.queue
+            queueIndex = saved.queueIndex
+            stepIndex = saved.stepIndex
+            paused = true
+            restoringSession = true
         }
+        restoreAttempted = true
     }
-    LaunchedEffect(queue, queueIndex, stepIndex, restoreAttempted) {
-        if (restoreAttempted) queueStore.save(queue, queueIndex, stepIndex)
+    LaunchedEffect(queue, queueIndex, stepIndex, accent, mode, restoreAttempted) {
+        if (restoreAttempted) queueStore.save(queue, queueIndex, stepIndex, accent, mode)
+    }
+    fun finishQueue() {
+        queue = emptyList()
+        queueIndex = 0
+        stepIndex = 0
+        paused = true
+        queueStore.clear()
+        audioNotice = "本轮队列已完成。"
     }
     val audioBridge = remember(context) {
         LearningAudioBridge(
             context = context,
             catalog = AudioAssetCatalog(context),
             onMissingAsset = { missing -> audioNotice = "离线音频缺失：$missing" },
-            onPlayerError = { error -> paused = true; audioNotice = "播放异常：$error" }
+            onPlayerError = { error -> paused = true; audioNotice = "播放异常：$error" },
+            onPosition = { q, s -> queueIndex = q; stepIndex = s; audioNotice = "播放队列已就绪" },
+            onPaused = { paused = it },
+            onFinished = { finishQueue() },
         )
     }
     DisposableEffect(audioBridge) { onDispose { audioBridge.release() } }
-
-    // Automatically execute each step in order. A missing asset stops the session visibly;
-    // it is never silently skipped and no system/network TTS fallback is used.
-    LaunchedEffect(queue, queueIndex, stepIndex, restartPlaybackToken) {
-        val scheduled = queue.getOrNull(queueIndex)
-        val activeStep = scheduled?.let { engine.stepsFor(it.word).getOrNull(stepIndex) }
-        if (!paused && scheduled != null && activeStep != null) {
-            val started = audioBridge.play(
-                word = scheduled.word,
-                step = activeStep,
-                accent = accent,
-                recallMillis = settings.recallPauseMillis,
-                onStepEnded = {
-                    if (stepIndex < engine.stepsFor(scheduled.word).lastIndex) {
-                        stepIndex += 1
-                    } else if (queueIndex < queue.lastIndex) {
-                        queueIndex += 1
-                        stepIndex = 0
-                    } else {
-                        queue = emptyList()
-                        queueIndex = 0
-                        stepIndex = 0
-                        paused = true
-                        queueStore.clear()
-                        audioNotice = "本轮队列已完成。"
-                    }
-                }
-            )
-            if (started) {
-                audioNotice = if (activeStep.kind == StepKind.RECALL) "主动回忆计时中" else "正在自动播放：${stepLabel(activeStep)}"
-            } else {
-                paused = true
-            }
+    LaunchedEffect(queue, engine, restoreAttempted) {
+        if (restoreAttempted && queue.isNotEmpty()) {
+            audioBridge.load(queue, engine, accent, settings.recallPauseMillis, queueIndex, stepIndex, !paused, restoringSession)
+            restoringSession = false
         }
+    }
+    fun moveTo(q: Int, s: Int, play: Boolean = !paused) {
+        if (q !in queue.indices) { audioBridge.stop(); finishQueue(); return }
+        queueIndex = q
+        stepIndex = s
+        paused = !play
+        if (!audioBridge.seek(q, s, play)) audioBridge.load(queue, engine, accent, settings.recallPauseMillis, q, s, play)
     }
 
     Surface(Modifier.fillMaxSize(), color = Night) {
@@ -216,7 +205,7 @@ private fun LearningApp(words: List<WordEntry>) {
                                 Text(current.word.word, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
                                 Text(current.word.phonetic, color = Muted, fontSize = 16.sp)
                                 Text(current.word.definitions.joinToString("  ·  ") { "${it.partOfSpeech} ${it.meaning}" }, color = Color(0xFFDCE6F5), fontSize = 15.sp)
-                                Divider(color = Color(0xFF2A3950))
+                                HorizontalDivider(color = Color(0xFF2A3950))
                                 Text(step?.let { stepLabel(it) } ?: "本词完成", color = Mint, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                                 Text("步骤 ${stepIndex + 1} / ${steps.size}", color = Muted, fontSize = 12.sp)
                                 when (step?.kind) {
@@ -230,57 +219,40 @@ private fun LearningApp(words: List<WordEntry>) {
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedButton(onClick = { audioBridge.stop(); if (stepIndex > 0) stepIndex-- else if (queueIndex > 0) { queueIndex--; stepIndex = engine.stepsFor(queue[queueIndex].word).lastIndex } }, enabled = queueIndex > 0 || stepIndex > 0) { Text("上一步") }
+                            OutlinedButton(
+                                onClick = {
+                                    if (stepIndex > 0) moveTo(queueIndex, stepIndex - 1)
+                                    else if (queueIndex > 0) moveTo(queueIndex - 1, engine.stepsFor(queue[queueIndex - 1].word).lastIndex)
+                                },
+                                enabled = queueIndex > 0 || stepIndex > 0,
+                            ) { Text("上一步") }
                             Button(onClick = {
                                 if (paused) {
                                     paused = false
-                                    if (audioBridge.hasCurrentMedia()) audioBridge.resume()
-                                    else restartPlaybackToken += 1
+                                    if (!audioBridge.resume()) moveTo(queueIndex, stepIndex, true)
                                 } else {
                                     audioBridge.pause()
                                     paused = true
                                 }
                             }, shape = RoundedCornerShape(14.dp)) { Text(if (paused) "继续" else "暂停") }
                             Button(onClick = {
-                                audioBridge.stop()
-                                if (stepIndex < steps.lastIndex) stepIndex++
-                                else if (queueIndex < queue.lastIndex) { queueIndex++; stepIndex = 0 }
-                                else { queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear() }
-                            }, shape = RoundedCornerShape(14.dp)) { Text(if (stepIndex < steps.lastIndex) "下一步骤" else "下一个词") }
+                                if (stepIndex < steps.lastIndex) moveTo(queueIndex, stepIndex + 1)
+                                else moveTo(queueIndex + 1, 0)
+                            }, shape = RoundedCornerShape(14.dp)) { Text(if (stepIndex < steps.lastIndex) "下一步" else "下一个词") }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = {
-                                if (step != null) {
-                                    audioBridge.stop()
-                                    paused = false
-                                    restartPlaybackToken += 1
-                                }
-                            }, enabled = step != null, modifier = Modifier.weight(1f)) { Text("播放当前步骤") }
-                            OutlinedButton(onClick = {
-                                if (step != null) {
-                                    audioBridge.stop()
-                                    val ok = audioBridge.play(current.word, step, accent, settings.recallPauseMillis) {
-                                        paused = true
-                                        audioNotice = "当前步骤重播完成。"
-                                    }
-                                    if (ok) { paused = false; audioNotice = "正在重播当前步骤" }
-                                    else paused = true
-                                }
-                            }, enabled = step != null, modifier = Modifier.weight(1f)) { Text("重播当前步骤") }
+                            OutlinedButton(onClick = { moveTo(queueIndex, stepIndex, true) }, enabled = step != null, modifier = Modifier.weight(1f)) { Text("重播当前步骤") }
+                            OutlinedButton(onClick = { moveTo(queueIndex + 1, 0) }, modifier = Modifier.weight(1f)) { Text("跳至下一个词") }
                         }
                         if (step?.kind == StepKind.RECALL) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = {
                                     progressStore.recordReview(current.word.id, true)
-                                    audioBridge.stop()
-                                    if (queueIndex < queue.lastIndex) { queueIndex++; stepIndex = 0; paused = false }
-                                    else { queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear(); audioNotice = "本轮队列已完成。" }
+                                    moveTo(queueIndex + 1, 0, true)
                                 }, modifier = Modifier.weight(1f)) { Text("想起来了") }
                                 OutlinedButton(onClick = {
                                     progressStore.recordReview(current.word.id, false)
-                                    audioBridge.stop()
-                                    if (queueIndex < queue.lastIndex) { queueIndex++; stepIndex = 0; paused = false }
-                                    else { queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear(); audioNotice = "本轮队列已完成。" }
+                                    moveTo(queueIndex + 1, 0, true)
                                 }, modifier = Modifier.weight(1f)) { Text("没想起来") }
                             }
                         }

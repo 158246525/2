@@ -12,10 +12,12 @@ class PlaybackQueueStore(context: Context) {
     data class SavedPlayback(
         val queue: List<ScheduledWord>,
         val queueIndex: Int,
-        val stepIndex: Int
+        val stepIndex: Int,
+        val accent: Accent,
+        val mode: String,
     )
 
-    fun save(queue: List<ScheduledWord>, queueIndex: Int, stepIndex: Int) {
+    fun save(queue: List<ScheduledWord>, queueIndex: Int, stepIndex: Int, accent: Accent, mode: String) {
         if (queue.isEmpty()) {
             prefs.edit().remove(KEY).apply()
             return
@@ -32,10 +34,12 @@ class PlaybackQueueStore(context: Context) {
             .put("queue", entries)
             .put("queue_index", queueIndex.coerceIn(0, queue.lastIndex))
             .put("step_index", stepIndex.coerceAtLeast(0))
+            .put("accent", accent.name)
+            .put("mode", mode)
         prefs.edit().putString(KEY, root.toString()).apply()
     }
 
-    fun restore(words: List<WordEntry>, engine: RecallEngine): SavedPlayback? {
+    fun restore(words: List<WordEntry>): SavedPlayback? {
         val raw = prefs.getString(KEY, null) ?: return null
         return runCatching {
             val root = JSONObject(raw)
@@ -50,8 +54,9 @@ class PlaybackQueueStore(context: Context) {
             if (restored.isEmpty()) return null
             val queueIndex = root.optInt("queue_index").coerceIn(0, restored.lastIndex)
             val stepIndex = root.optInt("step_index").coerceAtLeast(0)
-            if (stepIndex !in engine.stepsFor(restored[queueIndex].word).indices) return null
-            SavedPlayback(restored, queueIndex, stepIndex)
+            val accent = if (root.optString("accent") == Accent.UK.name) Accent.UK else Accent.US
+            val mode = root.optString("mode", "高频记忆").takeIf { it in setOf("高频记忆", "强化训练", "快速浏览") } ?: "高频记忆"
+            SavedPlayback(restored, queueIndex, stepIndex, accent, mode)
         }.getOrNull()
     }
 
