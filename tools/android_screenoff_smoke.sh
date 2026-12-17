@@ -9,9 +9,13 @@ adb install "$apk"
 adb shell wm size 1080x1920
 adb shell wm density 360
 adb shell am start -W -n com.wordrecall.app/.MainActivity
-for attempt in 1 2 3; do
-  adb shell uiautomator dump /sdcard/wordrecall-fixture.xml >/dev/null
-  adb pull /sdcard/wordrecall-fixture.xml "$tmp/screen.xml" >/dev/null
+for attempt in $(seq 1 8); do
+  adb shell rm -f /sdcard/wordrecall-fixture.xml
+  if ! timeout 15 adb shell uiautomator dump /sdcard/wordrecall-fixture.xml ||
+     ! timeout 8 adb pull /sdcard/wordrecall-fixture.xml "$tmp/screen.xml" >/dev/null; then
+    sleep 3
+    continue
+  fi
   if xy="$(python3 - "$tmp/screen.xml" <<'PY2'
 import re
 import sys

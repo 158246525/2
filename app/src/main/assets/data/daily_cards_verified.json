@@ -79,5 +79,41 @@
     "chinese": "浅色冰面比深色表面更容易反射**阳光**。",
     "source": "USGS · Evaporation and the Water Cycle（据原文改写）",
     "url": "https://www.usgs.gov/water-science-school/science/evaporation-and-water-cycle"
+  },
+  {
+    "id": "honest-hamlet-2-2",
+    "wordId": "honest",
+    "category": "台词",
+    "english": "To be **honest**, as this world goes, is to be one man picked out of ten thousand.",
+    "chinese": "照这世道，能做个**诚实**的人，得是万里挑一。",
+    "source": "莎士比亚《哈姆雷特》第二幕第二场 · 哈姆雷特",
+    "url": "https://www.folger.edu/explore/shakespeares-works/hamlet/read/2/2/"
+  },
+  {
+    "id": "player-hamlet-2-2",
+    "wordId": "player",
+    "category": "台词",
+    "english": "How astonishing that a **player** can feel so much for a story he only imagines!",
+    "chinese": "一位**演员**竟能为一个想象出来的故事动如此深的感情，真让人惊讶！",
+    "source": "莎士比亚《哈姆雷特》第二幕第二场 · 哈姆雷特（据原文改写）",
+    "url": "https://www.gutenberg.org/files/27761/27761-h/27761-h.htm"
+  },
+  {
+    "id": "appearance-plato-sophist",
+    "wordId": "appearance",
+    "category": "哲学",
+    "english": "In the dialogue, the Stranger distinguishes art that produces an **appearance** from art that makes a faithful likeness.",
+    "chinese": "在这段对话中，异乡人区分了只制造**表象**的艺术与忠实再现事物的艺术。",
+    "source": "柏拉图《智者》· Jowett 英译本（据原文改写）",
+    "url": "https://www.gutenberg.org/files/1735/1735-h/1735-h.htm"
+  },
+  {
+    "id": "heaven-o-come-all-ye-faithful",
+    "wordId": "heaven",
+    "category": "歌词",
+    "english": "Sing, all ye citizens of **heaven** above",
+    "chinese": "歌唱吧，**天国**的众民",
+    "source": "《O Come, All Ye Faithful》· 1892 年圣诗集第 49 首",
+    "url": "https://hymnary.org/hymn/HRGC1892/49"
   }
 ]

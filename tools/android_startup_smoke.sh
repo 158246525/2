@@ -34,6 +34,7 @@ emu=$!
 cleanup() {
   if [[ "$?" -ne 0 ]]; then
     tail -80 "$tmp/emulator.log" >&2 || true
+    timeout 10 adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mShowingLockscreen' >&2 || true
     timeout 15 adb logcat -d -b crash >&2 || true
   fi
   kill "$emu" 2>/dev/null || true
@@ -52,21 +53,37 @@ done
 test "$booted" = 1
 adb shell svc wifi disable
 adb shell svc data disable
+# Device-only setup: keep the fresh emulator awake and dismiss its insecure test lock.
+adb shell settings put system screen_off_timeout 2147483647
+adb shell locksettings set-disabled true
+adb shell wm size 1080x1920
+adb shell wm density 360
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
+adb shell input keyevent KEYCODE_MENU
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 adb shell am start -W -n com.wordrecall.app/.MainActivity | tee "$tmp/launch.txt"
 grep -q "^Status: ok" "$tmp/launch.txt"
-adb shell uiautomator dump /sdcard/wordrecall-ui.xml
-adb pull /sdcard/wordrecall-ui.xml "$tmp/screen.xml"
-python3 - "$tmp/screen.xml" <<'PY'
+ui_ok=0
+for ((attempt=1; attempt<=8; attempt++)); do
+  adb shell rm -f /sdcard/wordrecall-ui.xml
+  if timeout 15 adb shell uiautomator dump /sdcard/wordrecall-ui.xml &&
+     timeout 8 adb pull /sdcard/wordrecall-ui.xml "$tmp/screen.xml" >/dev/null &&
+     python3 - "$tmp/screen.xml" <<'PY2'
 import sys
 from xml.etree import ElementTree
 words = {node.attrib.get("text") for node in ElementTree.parse(sys.argv[1]).iter("node")}
-assert {"开始学习", "收藏", "内容", "设置"} <= words, words
-assert "本次学习" in words, words
-PY
+required = {"开始学习", "收藏", "内容", "设置", "本次学习"}
+assert required <= words, f"Missing expected UI labels: {required - words}"
+PY2
+  then
+    ui_ok=1
+    break
+  fi
+  sleep 3
+done
+test "$ui_ok" = 1
 adb logcat -d -b crash > "$tmp/crash.log"
 if grep -q "Process: com.wordrecall.app" "$tmp/crash.log"; then cat "$tmp/crash.log" >&2; exit 1; fi
 echo "Passed: clean install and visible Chinese study UI while Wi-Fi and cellular data were disabled."
