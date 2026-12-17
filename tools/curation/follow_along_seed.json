@@ -178,8 +178,8 @@
   {
     "wordId": "accident",
     "gloss": "事故",
-    "english": "A minor accident blocked the road.",
-    "mandarin": "一场小事故堵住了路。",
+    "english": "There was a minor accident on the road.",
+    "mandarin": "路上出了小事故。",
     "source": "原创练习例句",
     "scope": "follow-along"
   },
@@ -572,6 +572,678 @@
     "gloss": "并排",
     "english": "Two boats sailed alongside each other.",
     "mandarin": "两条船并排航行。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "abundant",
+    "gloss": "丰富的",
+    "english": "The island has abundant fresh water.",
+    "mandarin": "岛上有丰富的淡水。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "accelerate",
+    "gloss": "加速",
+    "english": "The train began to accelerate out of the station.",
+    "mandarin": "列车驶出车站时开始加速。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "accomplish",
+    "gloss": "完成",
+    "english": "What can we accomplish in an hour?",
+    "mandarin": "一个小时内我们能完成什么？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "account",
+    "gloss": "账户",
+    "english": "She opened an account at the bank.",
+    "mandarin": "她在银行开了一个账户。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "accurate",
+    "gloss": "准确的",
+    "english": "We need an accurate map of the area.",
+    "mandarin": "我们需要一张准确的当地地图。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "acquire",
+    "gloss": "获得",
+    "english": "You can acquire new skills through practice.",
+    "mandarin": "通过练习，你可以获得新技能。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "adapt",
+    "gloss": "适应",
+    "english": "Plants can adapt to dry weather.",
+    "mandarin": "植物能够适应干燥的天气。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "adequate",
+    "gloss": "足够的",
+    "english": "The hikers took adequate supplies for the trip.",
+    "mandarin": "徒步者带了足够的物资上路。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "adjust",
+    "gloss": "调整",
+    "english": "You can adjust the height of the chair.",
+    "mandarin": "你可以调整椅子的高度。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "admire",
+    "gloss": "钦佩",
+    "english": "I admire her patience.",
+    "mandarin": "我钦佩她的耐心。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "advance",
+    "gloss": "前进",
+    "english": "The group will advance when the path is clear.",
+    "mandarin": "等道路畅通后，队伍就会前进。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "affect",
+    "gloss": "影响",
+    "english": "The weather can affect your mood.",
+    "mandarin": "天气会影响你的心情。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "alternative",
+    "gloss": "替代方案",
+    "english": "We need an alternative if this route is closed.",
+    "mandarin": "如果这条路封闭，我们需要一个替代方案。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "appeal",
+    "gloss": "吸引力",
+    "english": "The small town has a special appeal.",
+    "mandarin": "这座小镇有一种独特的吸引力。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "approach",
+    "gloss": "方法",
+    "english": "Let's try a different approach to this problem.",
+    "mandarin": "我们换一种方法解决这个问题。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "appropriate",
+    "gloss": "合适的",
+    "english": "Choose an appropriate place to talk.",
+    "mandarin": "选个合适的地方谈吧。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "assume",
+    "gloss": "假定",
+    "english": "Don't assume that everyone heard the news.",
+    "mandarin": "别假定所有人都听到了消息。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "atmosphere",
+    "gloss": "气氛",
+    "english": "The lights created a warm atmosphere.",
+    "mandarin": "灯光营造了温暖的气氛。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "award",
+    "gloss": "奖项",
+    "english": "She accepted the award with a smile.",
+    "mandarin": "她微笑着接受了这个奖项。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "barrier",
+    "gloss": "障碍",
+    "english": "Language can be a barrier when you travel.",
+    "mandarin": "出门旅行时，语言可能成为障碍。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "benefit",
+    "gloss": "好处",
+    "english": "One benefit of walking is that it costs nothing.",
+    "mandarin": "步行的一个好处是不用花钱。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "brilliant",
+    "gloss": "精彩的",
+    "english": "It was a brilliant performance.",
+    "mandarin": "那是一场精彩的演出。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "calculate",
+    "gloss": "计算",
+    "english": "Can you calculate the total cost?",
+    "mandarin": "你能计算总费用吗？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "capable",
+    "gloss": "有能力",
+    "english": "She is capable of finishing the job alone.",
+    "mandarin": "她有能力独自完成这项工作。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "circumstance",
+    "gloss": "情况下",
+    "english": "In that circumstance, I would wait.",
+    "mandarin": "在那种情况下，我会等一等。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "communicate",
+    "gloss": "沟通",
+    "english": "We use pictures to communicate with visitors.",
+    "mandarin": "我们用图片和访客沟通。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "confident",
+    "gloss": "有信心",
+    "english": "She felt confident before the exam.",
+    "mandarin": "考试前她很有信心。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "connect",
+    "gloss": "连接",
+    "english": "This bridge will connect the two villages.",
+    "mandarin": "这座桥将连接两个村庄。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "constant",
+    "gloss": "持续的",
+    "english": "The constant noise made it hard to sleep.",
+    "mandarin": "持续的噪声让人难以入睡。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "contribute",
+    "gloss": "贡献",
+    "english": "Each person can contribute one idea.",
+    "mandarin": "每个人都可以贡献一个点子。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "convince",
+    "gloss": "说服",
+    "english": "Can you convince them to stay?",
+    "mandarin": "你能说服他们留下吗？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "curious",
+    "gloss": "好奇",
+    "english": "The children were curious about the old clock.",
+    "mandarin": "孩子们对那座老钟很好奇。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "determined",
+    "gloss": "下定决心",
+    "english": "She was determined to finish the race.",
+    "mandarin": "她下定决心要跑完全程。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "enthusiasm",
+    "gloss": "热情",
+    "english": "He spoke about the project with enthusiasm.",
+    "mandarin": "他说起这个项目时充满热情。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "essential",
+    "gloss": "必不可少",
+    "english": "Water is essential for life.",
+    "mandarin": "水对生命必不可少。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "evolve",
+    "gloss": "演变",
+    "english": "Languages evolve over time.",
+    "mandarin": "语言会随时间演变。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "examine",
+    "gloss": "检查",
+    "english": "The mechanic will examine the brakes.",
+    "mandarin": "修理工会检查刹车。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "experiment",
+    "gloss": "实验",
+    "english": "We repeated the experiment twice.",
+    "mandarin": "我们把实验重复了两次。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "flexible",
+    "gloss": "灵活的",
+    "english": "I need a flexible schedule this month.",
+    "mandarin": "这个月我需要一个灵活的时间安排。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "absorb",
+    "gloss": "吸收",
+    "english": "Dry soil can absorb a lot of water.",
+    "mandarin": "干燥的土壤能吸收大量水分。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "abstract",
+    "gloss": "抽象的",
+    "english": "Can you give an example of that abstract idea?",
+    "mandarin": "你能给那个抽象的概念举个例子吗？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "adventure",
+    "gloss": "冒险",
+    "english": "The trip turned into a real adventure.",
+    "mandarin": "这趟旅行变成了一次真正的冒险。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "analyze",
+    "gloss": "分析",
+    "english": "We need to analyze the results.",
+    "mandarin": "我们需要分析结果。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "anxious",
+    "gloss": "焦虑",
+    "english": "She felt anxious before her first flight.",
+    "mandarin": "她第一次坐飞机前感到焦虑。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "appreciate",
+    "gloss": "感激",
+    "english": "I appreciate your help.",
+    "mandarin": "我感激你的帮助。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "artificial",
+    "gloss": "人工的",
+    "english": "The flowers looked real, but they were artificial.",
+    "mandarin": "那些花看起来是真的，其实是人工的。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "attitude",
+    "gloss": "态度",
+    "english": "His attitude changed after we spoke.",
+    "mandarin": "我们谈过之后，他的态度变了。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "combine",
+    "gloss": "合在一起",
+    "english": "You can combine the two lists into one.",
+    "mandarin": "你可以把两张清单合在一起。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "consider",
+    "gloss": "考虑",
+    "english": "Please consider the other option.",
+    "mandarin": "请考虑另一个选项。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "explain",
+    "gloss": "解释",
+    "english": "Can you explain the rules to me?",
+    "mandarin": "你能给我解释一下规则吗？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "explore",
+    "gloss": "探索",
+    "english": "We took a day to explore the old town.",
+    "mandarin": "我们花了一天探索这座老城。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "extraordinary",
+    "gloss": "非凡的",
+    "english": "She showed extraordinary courage.",
+    "mandarin": "她展现出非凡的勇气。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "generate",
+    "gloss": "产生",
+    "english": "The new panels generate electricity.",
+    "mandarin": "这些新的电池板会产生电力。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "hesitate",
+    "gloss": "犹豫",
+    "english": "Don't hesitate to call me if you need help.",
+    "mandarin": "如果你需要帮忙，别犹豫，给我打电话。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "identify",
+    "gloss": "辨认",
+    "english": "Can you identify this bird by its song?",
+    "mandarin": "你能通过叫声辨认这只鸟吗？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "innovation",
+    "gloss": "创新",
+    "english": "The company encourages innovation.",
+    "mandarin": "这家公司鼓励创新。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "inspire",
+    "gloss": "激发",
+    "english": "A good story can inspire curiosity.",
+    "mandarin": "好故事可以激发好奇心。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "intelligence",
+    "gloss": "智力",
+    "english": "This puzzle is not a test of intelligence.",
+    "mandarin": "这个谜题不是智力测试。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "invest",
+    "gloss": "投入",
+    "english": "We need to invest more time in practice.",
+    "mandarin": "我们需要投入更多时间练习。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "journey",
+    "gloss": "旅程",
+    "english": "The train journey took three hours.",
+    "mandarin": "这段火车旅程用了三个小时。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "motivate",
+    "gloss": "激励",
+    "english": "A small win can motivate the team.",
+    "mandarin": "一次小小的胜利可以激励团队。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "opportunity",
+    "gloss": "机会",
+    "english": "This is a good opportunity to learn.",
+    "mandarin": "这是一个学习的好机会。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "overcome",
+    "gloss": "克服",
+    "english": "She worked hard to overcome her fear.",
+    "mandarin": "她努力克服自己的恐惧。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "persistent",
+    "gloss": "持续的",
+    "english": "A persistent noise came from next door.",
+    "mandarin": "隔壁持续的噪声传了过来。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "resilient",
+    "gloss": "有韧性",
+    "english": "This plant is resilient during long dry spells.",
+    "mandarin": "这种植物在长期干旱中很有韧性。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "strategy",
+    "gloss": "策略",
+    "english": "Our strategy was to start with the easy questions.",
+    "mandarin": "我们的策略是从简单的问题开始。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "success",
+    "gloss": "成功",
+    "english": "The show's success surprised everyone.",
+    "mandarin": "演出的成功让所有人都很意外。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "survive",
+    "gloss": "存活",
+    "english": "Very few plants can survive in that soil.",
+    "mandarin": "很少有植物能在那种土壤里存活。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "value",
+    "gloss": "重视",
+    "english": "We value your feedback.",
+    "mandarin": "我们重视你的反馈。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "focus",
+    "gloss": "专注",
+    "english": "Try to focus on one thing at a time.",
+    "mandarin": "尽量一次只专注于一件事。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "foundation",
+    "gloss": "基础",
+    "english": "Trust is the foundation of a strong team.",
+    "mandarin": "信任是一个强大团队的基础。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "frequent",
+    "gloss": "频繁的",
+    "english": "Frequent delays make the trip hard to plan.",
+    "mandarin": "频繁的延误让这趟行程很难安排。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "function",
+    "gloss": "功能",
+    "english": "What is the function of this button?",
+    "mandarin": "这个按钮的功能是什么？",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "fundamental",
+    "gloss": "根本的",
+    "english": "There is a fundamental difference between the two ideas.",
+    "mandarin": "这两种观点之间有一个根本的区别。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "global",
+    "gloss": "全球的",
+    "english": "The report looks at global trends.",
+    "mandarin": "报告关注的是全球的变化趋势。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "gradual",
+    "gloss": "逐渐的",
+    "english": "The city saw a gradual change in its skyline.",
+    "mandarin": "这座城市的天际线发生了逐渐的变化。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "guarantee",
+    "gloss": "保证",
+    "english": "I can't guarantee the package will arrive today.",
+    "mandarin": "我不能保证包裹今天会到。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "highlight",
+    "gloss": "强调",
+    "english": "The report will highlight the main risks.",
+    "mandarin": "这份报告会强调主要风险。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "ignore",
+    "gloss": "忽视",
+    "english": "Don't ignore the warning signs.",
+    "mandarin": "不要忽视警示标志。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "illustrate",
+    "gloss": "说明",
+    "english": "This example will illustrate the difference.",
+    "mandarin": "这个例子会说明两者的区别。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "implement",
+    "gloss": "实施",
+    "english": "The school will implement the new plan next month.",
+    "mandarin": "学校下个月会实施新计划。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "impress",
+    "gloss": "留下印象",
+    "english": "You don't need to impress everyone you meet.",
+    "mandarin": "你不必给遇到的每个人都留下印象。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "influence",
+    "gloss": "影响",
+    "english": "Small choices can influence the outcome.",
+    "mandarin": "小小的选择也会影响结果。",
+    "source": "原创练习例句",
+    "scope": "follow-along"
+  },
+  {
+    "wordId": "insight",
+    "gloss": "洞见",
+    "english": "The interview gave us a useful insight.",
+    "mandarin": "这次访谈让我们获得了一个有用的洞见。",
     "source": "原创练习例句",
     "scope": "follow-along"
   }

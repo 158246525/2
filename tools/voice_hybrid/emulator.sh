@@ -80,3 +80,4 @@ adb install "$proof"
 adb shell am force-stop com.android.launcher3
 bash tools/voice_hybrid/screenoff.sh
 bash tools/voice_hybrid/essay_smoke.sh
+bash tools/voice_hybrid/daily_card_smoke.sh
