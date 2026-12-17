@@ -54,10 +54,10 @@ screen_off() {
 screen_off
 adb logcat -c
 advanced=0
-for attempt in $(seq 1 33); do
+for attempt in $(seq 1 50); do
   adb logcat -d -s 'WordRecallPlayback:D' '*:S' > "$tmp/playback.log"
   indexes="$(sed -n 's/.*playing queue=\([0-9][0-9]*\) step=.*/\1/p' "$tmp/playback.log" | sort -u | wc -l)"
-  if [[ "$indexes" -ge 2 ]]; then advanced=1; break; fi
+  if [[ "$indexes" -ge 3 ]]; then advanced=1; break; fi
   sleep 1
 done
 cat "$tmp/playback.log"
@@ -65,4 +65,16 @@ test "$advanced" = 1
 screen_off
 adb shell dumpsys activity services com.wordrecall.app > "$tmp/service.log"
 grep -q 'isForeground=true' "$tmp/service.log"
-echo "Passed: the offline MediaSession advanced through distinct queue words with the app backgrounded and display off (silent MP3 fixtures only)."
+# Debug fixture only: these exposures must come from actual playback in the service,
+# including words reached while the Activity is in the background.
+adb shell run-as com.wordrecall.app cat shared_prefs/learning_progress_v1.xml > "$tmp/progress.xml"
+python3 - "$tmp/progress.xml" <<'PY2'
+import json
+import sys
+from xml.etree import ElementTree
+stats = ElementTree.parse(sys.argv[1]).find("./string[@name='word_stats']")
+assert stats is not None and stats.text
+exposed = [key for key, row in json.loads(stats.text).items() if row.get("exposures", 0) > 0]
+assert len(exposed) >= 2, exposed
+PY2
+echo "Passed: while offline and screen off, the foreground service advanced through three queue positions and recorded exposure for distinct words (silent MP3 fixtures only)."

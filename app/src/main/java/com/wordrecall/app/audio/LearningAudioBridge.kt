@@ -3,6 +3,7 @@ package com.wordrecall.app.audio
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.C
@@ -97,7 +98,8 @@ class LearningAudioBridge(
                 items += MediaItem.Builder().setUri(asset)
                     .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(asset).build())
                     .setMediaId("$id/$q/$s")
-                    .setMediaMetadata(MediaMetadata.Builder().setTitle(word.word).setArtist("高频英语记忆").build())
+                    .setMediaMetadata(MediaMetadata.Builder().setTitle(word.word).setArtist("高频英语记忆")
+                        .setExtras(Bundle().apply { putString(LearningPlaybackService.WORD_ID_KEY, word.id) }).build())
                     .build()
             }
         }

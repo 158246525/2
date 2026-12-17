@@ -71,11 +71,13 @@ private fun LearningApp(words: List<WordEntry>) {
         PlaybackStage.decode(playbackPrefs.getString("stages", "").orEmpty())
     ) }
     var sessionStageOrder by remember { mutableStateOf(stageOrder) }
+    var newWordsOnly by remember { mutableStateOf(true) }
     var showOrderEditor by remember { mutableStateOf(false) }
     val progressStore = remember(context) { LearningProgressStore(context) }
     val queueStore = remember(context) { PlaybackQueueStore(context) }
     var restoreAttempted by remember { mutableStateOf(false) }
     var mastered by remember { mutableStateOf(progressStore.masteredIds()) }
+    var exposed by remember { mutableStateOf(progressStore.exposedIds()) }
     val dailyStore = remember(context) { DailyCardStore(context) }
     var favorites by remember { mutableStateOf(progressStore.dailyFavoriteIds()) }
     var daily by remember { mutableStateOf<DailyCard?>(null) }
@@ -102,19 +104,22 @@ private fun LearningApp(words: List<WordEntry>) {
             val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("无法读取文件")
             backupStore.importString(raw)
             mastered = progressStore.masteredIds()
+            exposed = progressStore.exposedIds()
             favorites = progressStore.dailyFavoriteIds()
             essays = essayStore.all()
             settingsNotice = "备份已导入，学习记录和作文已恢复。"
         }.onFailure { settingsNotice = "导入失败：${it.message}" }
     }
 
-    val available = remember(words, category, mastered) { words.filter { it.category == category && it.id !in mastered } }
     val current = queue.getOrNull(queueIndex)
+    LaunchedEffect(current == null, tab) {
+        if (current == null && tab == "开始学习") exposed = progressStore.exposedIds()
+    }
+    val available = remember(words, category, mastered, exposed, newWordsOnly) {
+        eligibleVocabulary(words, category, mastered, exposed, newWordsOnly)
+    }
     LaunchedEffect(tab, queueIndex, current?.word?.id) {
         daily = if (tab == "开始学习") current?.let { dailyStore.next(it.word.id) } else null
-    }
-    LaunchedEffect(queueIndex, current?.word?.id) {
-        current?.let { progressStore.recordExposure(it.word.id) }
     }
     val settings = remember(accent, mode, sessionStageOrder) {
         when (mode) {
@@ -216,14 +221,25 @@ private fun LearningApp(words: List<WordEntry>) {
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("本次学习", color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Text("本地词库  ${words.size} 词 · 未掌握 ${available.size} 词", color = Muted, fontSize = 13.sp)
+                                Text("本地词库  ${words.size} 词 · 可选 ${available.size} 词", color = Muted, fontSize = 13.sp)
                                 Text("词库范围", color = Color.White)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FilterChip(selected = category == "gaokao", onClick = { category = "gaokao" }, label = { Text("高考词汇") })
                                     FilterChip(selected = category == "cet4", onClick = { category = "cet4" }, label = { Text("四级核心") })
                                 }
-                                Text("本次数量：$count", color = Color.White)
-                                Slider(value = count.toFloat(), onValueChange = { count = it.toInt() }, valueRange = 10f..100f, steps = 8)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(selected = newWordsOnly, onClick = { newWordsOnly = true }, label = { Text("未学习") })
+                                    FilterChip(selected = !newWordsOnly, onClick = { newWordsOnly = false }, label = { Text("全部未掌握") })
+                                }
+                                if (newWordsOnly && available.isEmpty()) {
+                                    Text("这个词库没有新词了，可切换到全部未掌握。", color = Muted, fontSize = 12.sp)
+                                }
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("本次数量：$count", color = Color.White, modifier = Modifier.weight(1f))
+                                    TextButton(enabled = count > 1, onClick = { count-- }) { Text("−1") }
+                                    TextButton(enabled = count < 100, onClick = { count++ }) { Text("+1") }
+                                }
+                                Slider(value = count.toFloat(), onValueChange = { count = it.toInt().coerceIn(1, 100) }, valueRange = 1f..100f)
                                 Text("记忆模式", color = Color.White)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf("高频记忆", "强化训练", "快速浏览").forEach { item -> FilterChip(selected = mode == item, onClick = { mode = item }, label = { Text(item, fontSize = 11.sp) }) }

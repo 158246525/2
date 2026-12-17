@@ -10,6 +10,7 @@ import androidx.media3.session.MediaSessionService
 import android.os.Process
 import android.content.pm.ApplicationInfo
 import android.util.Log
+import com.wordrecall.app.data.LearningProgressStore
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
@@ -26,15 +27,26 @@ class LearningPlaybackService : MediaSessionService() {
             setHandleAudioBecomingNoisy(true)
             setWakeMode(C.WAKE_MODE_LOCAL)
             repeatMode = Player.REPEAT_MODE_OFF
-            if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-                addListener(object : Player.Listener {
-                    override fun onEvents(player: Player, events: Player.Events) {
-                        if (!player.isPlaying || (!events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) && !events.contains(Player.EVENT_IS_PLAYING_CHANGED))) return
-                        val cursor = player.currentMediaItem?.mediaId?.split('/') ?: return
-                        if (cursor.size == 3) Log.d("WordRecallPlayback", "playing queue=${cursor[1]} step=${cursor[2]}")
+            val progress = LearningProgressStore(this@LearningPlaybackService)
+            val debug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+            addListener(object : Player.Listener {
+                private var lastExposure: String? = null
+
+                override fun onEvents(player: Player, events: Player.Events) {
+                    if (player.mediaItemCount == 0) lastExposure = null
+                    if (!player.isPlaying || (!events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) && !events.contains(Player.EVENT_IS_PLAYING_CHANGED))) return
+                    val item = player.currentMediaItem ?: return
+                    val cursor = item.mediaId.split('/')
+                    if (cursor.size != 3) return
+                    val wordId = item.mediaMetadata.extras?.getString(WORD_ID_KEY)
+                    val exposureKey = "${cursor[0]}/${cursor[1]}"
+                    if (wordId != null && exposureKey != lastExposure && item.requestMetadata.mediaUri?.path?.startsWith("/audio/") == true) {
+                        progress.recordExposure(wordId)
+                        lastExposure = exposureKey
                     }
-                })
-            }
+                    if (debug) Log.d("WordRecallPlayback", "playing queue=${cursor[1]} step=${cursor[2]}")
+                }
+            })
         }
         mediaSession = MediaSession.Builder(this, player!!).setCallback(object : MediaSession.Callback {
             override fun onAddMediaItems(
@@ -61,8 +73,9 @@ class LearningPlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession.takeIf { controllerInfo.uid == Process.myUid() || controllerInfo.isTrusted }
 
-    private companion object {
-        val LOCAL_AUDIO = Regex("asset:///((audio/(en-us|en-uk|zh)/[a-z0-9-]+/[a-z0-9_]+)|(pauses/recall-(1000|2500|3500)))[.]mp3")
+    companion object {
+        internal const val WORD_ID_KEY = "wordrecall_word_id"
+        private val LOCAL_AUDIO = Regex("asset:///((audio/(en-us|en-uk|zh)/[a-z0-9-]+/[a-z0-9_]+)|(pauses/recall-(1000|2500|3500)))[.]mp3")
     }
 
     override fun onDestroy() {

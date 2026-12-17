@@ -33,6 +33,14 @@ class RecallEngineTest {
         assertEquals(PlaybackStage.entries, PlaybackStage.decode("WORD,WORD,SPELLING,EXAMPLES"))
     }
 
+    @Test fun newQueueNeverSelectsSeenMasteredOrOtherBankWords() {
+        val bank = listOf(sample, sample.copy(id = "seen"), sample.copy(id = "done"), sample.copy(id = "other", category = "cet4"))
+        val learned = setOf("seen")
+        val mastered = setOf("done")
+        assertEquals(listOf(sample), eligibleVocabulary(bank, "gaokao", mastered, learned, true))
+        assertEquals(listOf(sample, bank[1]), eligibleVocabulary(bank, "gaokao", mastered, learned, false))
+    }
+
     @Test fun interleavingRevisitsEarlierWords() {
         val words = listOf(sample, sample.copy(id="ability", word="ability"), sample.copy(id="able", word="able"), sample.copy(id="about", word="about"))
         val queue = RecallEngine(RecallSettings()).interleave(words)

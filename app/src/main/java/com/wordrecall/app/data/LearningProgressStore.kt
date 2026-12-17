@@ -35,6 +35,11 @@ class LearningProgressStore(context: Context) {
         return nowFavorite
     }
 
+    fun exposedIds(): Set<String> {
+        val all = runCatching { JSONObject(prefs.getString(KEY_STATS, "{}") ?: "{}") }.getOrDefault(JSONObject())
+        return all.keys().asSequence().filter { (all.optJSONObject(it)?.optInt("exposures", 0) ?: 0) > 0 }.toSet()
+    }
+
     fun recordExposure(wordId: String) = record(wordId, "exposures")
     fun recordReview(wordId: String, correct: Boolean) = record(wordId, if (correct) "correct_reviews" else "failed_reviews")
 
