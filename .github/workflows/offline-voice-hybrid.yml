@@ -9,33 +9,13 @@ concurrency:
   group: synthetic-voice-hybrid-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  android:
+  build:
+    name: Build one exact private candidate
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    name: Android ${{ matrix.api }} / ${{ matrix.variant }} / ${{ matrix.abi }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - api: 35
-            sdk_api: '35'
-            variant: default
-            abi: x86_64
-          - api: 36
-            sdk_api: '36'
-            variant: google_apis_ps16k
-            abi: x86_64
-          - api: 37
-            sdk_api: '37.0'
-            variant: google_apis
-            abi: x86_64
+    timeout-minutes: 20
+    outputs:
+      apk_sha256: ${{ steps.checksum.outputs.apk_sha256 }}
     env:
-      WORDRECALL_API_LEVEL: ${{ matrix.api }}
-      WORDRECALL_SDK_API: ${{ matrix.sdk_api }}
-      WORDRECALL_IMAGE_VARIANT: ${{ matrix.variant }}
-      WORDRECALL_IMAGE_ABI: ${{ matrix.abi }}
-      WORDRECALL_EXPECT_CORE_BANK: '1'
-      WORDRECALL_EXPECT_FULL_GLOSS_BANK: '1'
       WORDRECALL_FULL_GLOSS_RUN: '50005940237'
       WORDRECALL_FULL_GLOSS_SHA: '02a08711ce22514bae49275d7093532aeb3cbb70'
       WORDRECALL_CORE_BANK_RUN: '49998629723'
@@ -48,7 +28,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools emulator cmdline-tools;latest system-images;android-${{ matrix.sdk_api }};${{ matrix.variant }};${{ matrix.abi }}'
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
@@ -97,21 +77,81 @@ jobs:
           "$tools/apksigner" verify "$apk"
           "$tools/zipalign" -c -P 16 4 "$apk"
           python3 tools/voice_hybrid/check_native_apk.py "$apk"
-      - name: Preserve APK and free disposable build space
+      - name: Record the single APK SHA-256
+        id: checksum
         shell: bash
         run: |
-          test "$GITHUB_ACTIONS" = true
-          candidate="$RUNNER_TEMP/offline-voice-hybrid"
-          gradle --stop
-          rm -rf -- "$candidate/app/build/intermediates" "$candidate/app/build/tmp"
-          if [[ "${GRADLE_USER_HOME:-$HOME/.gradle}" = "$HOME/.gradle" ]]; then
-            rm -rf -- "$HOME/.gradle/caches/8.9/transforms" "$HOME/.gradle/caches/transforms-4"
-          fi
-          available="$(df -Pm /tmp | awk 'NR == 2 {print $4}')"
-          if ((available < 10500)); then
-            sudo rm -rf -- /usr/share/dotnet /opt/ghc
-          fi
-          df -h /tmp
-          test -s "$candidate/app/build/outputs/apk/debug/app-debug.apk"
-      - name: Test generated speech in the actual recall queue while offline and screen off
-        run: bash tools/voice_hybrid/emulator.sh "$RUNNER_TEMP/offline-voice-hybrid/app/build/outputs/apk/debug/app-debug.apk"
+          set -euo pipefail
+          root="$RUNNER_TEMP/verified-apk"
+          apk="$RUNNER_TEMP/offline-voice-hybrid/app/build/outputs/apk/debug/app-debug.apk"
+          mkdir -p "$root"
+          cp "$apk" "$root/WordRecall-candidate.apk"
+          (cd "$root" && sha256sum WordRecall-candidate.apk > SHA256SUMS)
+          echo "apk_sha256=$(cut -d ' ' -f1 "$root/SHA256SUMS")" >> "$GITHUB_OUTPUT"
+      - name: Preserve the private test candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-private-apk
+          path: ${{ runner.temp }}/verified-apk/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+  android:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    name: Android ${{ matrix.api }} / ${{ matrix.variant }} / ${{ matrix.abi }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 35
+            sdk_api: '35'
+            variant: default
+            abi: x86_64
+          - api: 36
+            sdk_api: '36'
+            variant: google_apis_ps16k
+            abi: x86_64
+          - api: 37
+            sdk_api: '37.0'
+            variant: google_apis
+            abi: x86_64
+    env:
+      WORDRECALL_API_LEVEL: ${{ matrix.api }}
+      WORDRECALL_SDK_API: ${{ matrix.sdk_api }}
+      WORDRECALL_IMAGE_VARIANT: ${{ matrix.variant }}
+      WORDRECALL_IMAGE_ABI: ${{ matrix.abi }}
+      WORDRECALL_EXPECT_CORE_BANK: '1'
+      WORDRECALL_EXPECT_FULL_GLOSS_BANK: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools emulator cmdline-tools;latest system-images;android-${{ matrix.sdk_api }};${{ matrix.variant }};${{ matrix.abi }}'
+      - name: Fetch the identical candidate used in the other jobs
+        uses: actions/download-artifact@v4
+        with:
+          name: exact-private-apk
+          path: ${{ runner.temp }}/verified-apk
+      - name: Verify checksum and test the user flow while offline and screen off
+        shell: bash
+        env:
+          EXACT_APK_SHA256: ${{ needs.build.outputs.apk_sha256 }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/verified-apk"
+          [[ "$EXACT_APK_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          (cd "$root" && printf '%s  WordRecall-candidate.apk\n' "$EXACT_APK_SHA256" | sha256sum -c -)
+          bash tools/voice_hybrid/emulator.sh "$root/WordRecall-candidate.apk"
+  report:
+    name: Confirm Android 15–17 accepted the same APK
+    needs: [build, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write the verified APK checksum
+        env:
+          APK_SHA256: ${{ needs.build.outputs.apk_sha256 }}
+        run: |
+          [[ "$APK_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          printf 'Android 15–17 test job success for APK %s\n' "$APK_SHA256" | tee -a "$GITHUB_STEP_SUMMARY"
