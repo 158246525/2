@@ -45,11 +45,18 @@ class RecallEngineTest {
         val engine = RecallEngine(RecallSettings())
         val controller = LearningSessionController(engine)
         val queue = engine.interleave(listOf(sample, sample.copy(id = "ability", word = "ability")))
-        val state = controller.start(queue).copy(queueIndex = 1, stepIndex = 2)
-        val restored = controller.restore(queue, controller.checkpoint(state)!!)
+        val reviewIndex = queue.indexOfFirst { it.word.id == sample.id && it.isReview }
+        assertTrue(reviewIndex > 0)
+        val state = controller.start(queue).copy(queueIndex = reviewIndex, stepIndex = 2)
+        val checkpoint = controller.checkpoint(state)!!
+        val restored = controller.restore(queue, checkpoint)
         assertNotNull(restored)
-        assertEquals("abandon", restored!!.current!!.word.id)
+        assertEquals(sample.id, restored!!.current!!.word.id)
+        assertEquals(reviewIndex, restored.queueIndex)
+        assertEquals(queue[reviewIndex].dueCycle, restored.current!!.dueCycle)
         assertEquals(2, restored.stepIndex)
+        assertEquals(SessionStatus.PAUSED, restored.status)
+        assertNull(controller.restore(queue, checkpoint.copy(cycle = -1)))
     }
 
     @Test fun lastStepMovesToNextQueueEntryWithoutRestartingEarlierStep() {
