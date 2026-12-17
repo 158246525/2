@@ -352,6 +352,30 @@ private fun LearningApp(words: List<WordEntry>) {
                             Text(if (followAlong) "固定顺序复播" else if (current.isReview) "间隔复现" else "首次学习", color = Mint, fontSize = 12.sp)
                         }
                         LinearProgressIndicator(progress = { (queueIndex + 1).toFloat() / queue.size.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), color = Mint)
+                        // Keep transport targets fixed as the spoken line changes height.
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (stepIndex > 0) moveTo(queueIndex, stepIndex - 1)
+                                    else if (queueIndex > 0) moveTo(queueIndex - 1, engine.stepsFor(queue[queueIndex - 1]).lastIndex)
+                                },
+                                enabled = queueIndex > 0 || stepIndex > 0,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) { Text("上一步") }
+                            Button(onClick = {
+                                if (paused) {
+                                    paused = false
+                                    if (!audioBridge.resume()) moveTo(queueIndex, stepIndex, true)
+                                } else {
+                                    audioBridge.pause()
+                                    paused = true
+                                }
+                            }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text(if (paused) "继续" else "暂停") }
+                            Button(onClick = {
+                                if (stepIndex < steps.lastIndex) moveTo(queueIndex, stepIndex + 1)
+                                else moveTo(queueIndex + 1, 0)
+                            }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text(if (stepIndex < steps.lastIndex) "下一步" else "下一个词") }
+                        }
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(current.word.word, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
@@ -391,28 +415,6 @@ private fun LearningApp(words: List<WordEntry>) {
                                     else -> Text(current.word.word, color = Color.White, fontSize = 22.sp)
                                 }
                             }
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedButton(
-                                onClick = {
-                                    if (stepIndex > 0) moveTo(queueIndex, stepIndex - 1)
-                                    else if (queueIndex > 0) moveTo(queueIndex - 1, engine.stepsFor(queue[queueIndex - 1]).lastIndex)
-                                },
-                                enabled = queueIndex > 0 || stepIndex > 0,
-                            ) { Text("上一步") }
-                            Button(onClick = {
-                                if (paused) {
-                                    paused = false
-                                    if (!audioBridge.resume()) moveTo(queueIndex, stepIndex, true)
-                                } else {
-                                    audioBridge.pause()
-                                    paused = true
-                                }
-                            }, shape = RoundedCornerShape(14.dp)) { Text(if (paused) "继续" else "暂停") }
-                            Button(onClick = {
-                                if (stepIndex < steps.lastIndex) moveTo(queueIndex, stepIndex + 1)
-                                else moveTo(queueIndex + 1, 0)
-                            }, shape = RoundedCornerShape(14.dp)) { Text(if (stepIndex < steps.lastIndex) "下一步" else "下一个词") }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { moveTo(queueIndex, stepIndex, true) }, enabled = step != null, modifier = Modifier.weight(1f)) { Text("重播当前步骤") }

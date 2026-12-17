@@ -78,10 +78,9 @@ for ((attempt=0;attempt<60;attempt++)); do
   sleep 2
 done
 test "$advanced" = 1
-# Pause through the actual Media3 session. A touch coordinate obtained while
-# content is changing can hit another control before Android processes it.
-adb shell cmd media_session dispatch pause
-ui check '继续' scroll
+# Transport is now above the variable-height content so a step change cannot move it.
+ui tap '暂停'
+ui check '继续'
 test "$before" = "$(selected_card)"
 echo "Passed: daily card remains stable when the same word repeats automatically."
 ui tap '查看每日一句'

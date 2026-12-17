@@ -33,6 +33,13 @@ jobs:
         run: |
           bash tools/voice_hybrid/prepare.sh "$RUNNER_TEMP/offline-voice-hybrid"
           gradle --no-daemon -p "$RUNNER_TEMP/offline-voice-hybrid" testDebugUnitTest assembleDebug
+      - name: Verify candidate APK signature and native package alignment (static)
+        run: |
+          apk="$RUNNER_TEMP/offline-voice-hybrid/app/build/outputs/apk/debug/app-debug.apk"
+          tools="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/35.0.0"
+          "$tools/apksigner" verify "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          python3 tools/voice_hybrid/check_native_apk.py "$apk"
       - name: Preserve APK and free disposable build space
         shell: bash
         run: |
