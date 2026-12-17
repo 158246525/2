@@ -1,0 +1,722 @@
+[
+  {
+    "voice": "us",
+    "route": "audio/en-us/accelerate/word.mp3",
+    "expected": "accelerate",
+    "recognized": "accelerate",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/account/word.mp3",
+    "expected": "account",
+    "recognized": "account",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/acquire/word.mp3",
+    "expected": "acquire",
+    "recognized": "acquire",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/adapt/word.mp3",
+    "expected": "adapt",
+    "recognized": "adop",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/admire/word.mp3",
+    "expected": "admire",
+    "recognized": "admire",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/apologize/word.mp3",
+    "expected": "apologize",
+    "recognized": "apologize",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/appreciate/word.mp3",
+    "expected": "appreciate",
+    "recognized": "appreciate",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/appropriate/word.mp3",
+    "expected": "appropriate",
+    "recognized": "appropriate",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/arithmetic/word.mp3",
+    "expected": "arithmetic",
+    "recognized": "arithmetic",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/arrange/word.mp3",
+    "expected": "arrange",
+    "recognized": "arrangeed",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/artificial/word.mp3",
+    "expected": "artificial",
+    "recognized": "artificial",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/assist/word.mp3",
+    "expected": "assist",
+    "recognized": "asist",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/audience/word.mp3",
+    "expected": "audience",
+    "recognized": "audience",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/butter/word.mp3",
+    "expected": "butter",
+    "recognized": "butter",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/carve/word.mp3",
+    "expected": "carve",
+    "recognized": "cars",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/circumstance/word.mp3",
+    "expected": "circumstance",
+    "recognized": "circumstance",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/effect/word.mp3",
+    "expected": "effect",
+    "recognized": "perect",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/exchange/word.mp3",
+    "expected": "exchange",
+    "recognized": "exchange",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/expand/word.mp3",
+    "expected": "expand",
+    "recognized": "expandd",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/explode/word.mp3",
+    "expected": "explode",
+    "recognized": "explode",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/happily/word.mp3",
+    "expected": "happily",
+    "recognized": "apple",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/legal/word.mp3",
+    "expected": "legal",
+    "recognized": "legal",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/percentage/word.mp3",
+    "expected": "percentage",
+    "recognized": "percentage",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/resign/word.mp3",
+    "expected": "resign",
+    "recognized": "resign",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/terrify/word.mp3",
+    "expected": "terrify",
+    "recognized": "terrified",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/tin/word.mp3",
+    "expected": "tin",
+    "recognized": "ten",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/under/word.mp3",
+    "expected": "under",
+    "recognized": "under",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/visual/word.mp3",
+    "expected": "visual",
+    "recognized": "visual",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/want/word.mp3",
+    "expected": "want",
+    "recognized": "want",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "us",
+    "route": "audio/en-us/wear/word.mp3",
+    "expected": "wear",
+    "recognized": "where",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/accelerate/word.mp3",
+    "expected": "accelerate",
+    "recognized": "accelerate",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/account/word.mp3",
+    "expected": "account",
+    "recognized": "accounted",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/acquire/word.mp3",
+    "expected": "acquire",
+    "recognized": "acquire",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/adapt/word.mp3",
+    "expected": "adapt",
+    "recognized": "adaapter",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/admire/word.mp3",
+    "expected": "admire",
+    "recognized": "bedmiers",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/apologize/word.mp3",
+    "expected": "apologize",
+    "recognized": "apolog",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/appreciate/word.mp3",
+    "expected": "appreciate",
+    "recognized": "appreciate",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/appropriate/word.mp3",
+    "expected": "appropriate",
+    "recognized": "appropriate",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/arithmetic/word.mp3",
+    "expected": "arithmetic",
+    "recognized": "arithmetic",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/arrange/word.mp3",
+    "expected": "arrange",
+    "recognized": "ar rain",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/artificial/word.mp3",
+    "expected": "artificial",
+    "recognized": "artificial",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/assist/word.mp3",
+    "expected": "assist",
+    "recognized": "my sister",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/audience/word.mp3",
+    "expected": "audience",
+    "recognized": "audience",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/butter/word.mp3",
+    "expected": "butter",
+    "recognized": "buting",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/carve/word.mp3",
+    "expected": "carve",
+    "recognized": "czy",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/circumstance/word.mp3",
+    "expected": "circumstance",
+    "recognized": "circumstance",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/effect/word.mp3",
+    "expected": "effect",
+    "recognized": "effected",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/exchange/word.mp3",
+    "expected": "exchange",
+    "recognized": "exchan",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/expand/word.mp3",
+    "expected": "expand",
+    "recognized": "nix spot",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/explode/word.mp3",
+    "expected": "explode",
+    "recognized": "explode",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/happily/word.mp3",
+    "expected": "happily",
+    "recognized": "happily",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/legal/word.mp3",
+    "expected": "legal",
+    "recognized": "legal",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/percentage/word.mp3",
+    "expected": "percentage",
+    "recognized": "percentage",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/resign/word.mp3",
+    "expected": "resign",
+    "recognized": "resign",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/terrify/word.mp3",
+    "expected": "terrify",
+    "recognized": "terrify",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/tin/word.mp3",
+    "expected": "tin",
+    "recognized": "ten",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/under/word.mp3",
+    "expected": "under",
+    "recognized": "andde",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/visual/word.mp3",
+    "expected": "visual",
+    "recognized": "visual",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/want/word.mp3",
+    "expected": "want",
+    "recognized": "wanted",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "uk",
+    "route": "audio/en-uk/wear/word.mp3",
+    "expected": "wear",
+    "recognized": "with",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/accelerate/core.mp3",
+    "expected": "加速",
+    "recognized": "加速",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/account/core.mp3",
+    "expected": "账户",
+    "recognized": "账户",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/acquire/core.mp3",
+    "expected": "获得",
+    "recognized": "获得",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/adapt/core.mp3",
+    "expected": "适应",
+    "recognized": "不适硬",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/admire/core.mp3",
+    "expected": "钦佩",
+    "recognized": "钦佩",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/apologize/core.mp3",
+    "expected": "道歉",
+    "recognized": "道歉",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/appreciate/core.mp3",
+    "expected": "感激",
+    "recognized": "感激",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/appropriate/core.mp3",
+    "expected": "合适的",
+    "recognized": "合适的",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/arithmetic/core.mp3",
+    "expected": "算术",
+    "recognized": "算术",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/arrange/core.mp3",
+    "expected": "安排",
+    "recognized": "run牌",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/artificial/core.mp3",
+    "expected": "人工的",
+    "recognized": "人工的",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/assist/core.mp3",
+    "expected": "协助",
+    "recognized": "你协助",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/audience/core.mp3",
+    "expected": "观众",
+    "recognized": "观众",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/butter/core.mp3",
+    "expected": "黄油",
+    "recognized": "黄油",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/carve/core.mp3",
+    "expected": "人名",
+    "recognized": "人名",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/circumstance/core.mp3",
+    "expected": "情况下",
+    "recognized": "情况下",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/effect/core.mp3",
+    "expected": "影响",
+    "recognized": "影响",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/exchange/core.mp3",
+    "expected": "交换",
+    "recognized": "交换",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/expand/core.mp3",
+    "expected": "膨胀",
+    "recognized": "膨胀",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/explode/core.mp3",
+    "expected": "爆炸",
+    "recognized": "爆炸",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/happily/core.mp3",
+    "expected": "快乐地",
+    "recognized": "快乐的",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/legal/core.mp3",
+    "expected": "法律的",
+    "recognized": "法律的",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/percentage/core.mp3",
+    "expected": "百分比",
+    "recognized": "败分别",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/resign/core.mp3",
+    "expected": "辞去职务",
+    "recognized": "辞去植物",
+    "exact": false,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/terrify/core.mp3",
+    "expected": "恐吓",
+    "recognized": "恐吓",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/tin/core.mp3",
+    "expected": "锡",
+    "recognized": "游戏",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/under/core.mp3",
+    "expected": "下面的",
+    "recognized": "下面的",
+    "exact": true,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/visual/core.mp3",
+    "expected": "视觉的",
+    "recognized": "是觉得",
+    "exact": false,
+    "phonetic_text_match": true
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/want/core.mp3",
+    "expected": "需要",
+    "recognized": "不需要",
+    "exact": false,
+    "phonetic_text_match": false
+  },
+  {
+    "voice": "zh",
+    "route": "audio/zh/wear/core.mp3",
+    "expected": "衣物",
+    "recognized": "衣物",
+    "exact": true,
+    "phonetic_text_match": true
+  }
+]
