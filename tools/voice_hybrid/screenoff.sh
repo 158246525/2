@@ -96,21 +96,28 @@ assert len(exposed) >= 2, exposed
 PY2
 adb shell run-as com.wordrecall.ttshybrid ls cache/synthetic_speech_v1 > "$tmp/files.txt"
 sed 's/\r$//' "$tmp/files.txt" | grep -E '^[a-f0-9]{64}[.]wav$' > "$tmp/wavs.txt" || true
-if (( $(wc -l < "$tmp/wavs.txt") < 9 )); then
-  echo "Expected at least nine completed voice clips"
+# Pre-rendered MP3s leave no WAV cache by design. Instead verify that a spelling
+# and full meaning were played from dynamic files and that both files completed.
+grep -q 'playing queue=0 step=.*kind=SPELLING media=content' "$tmp/playback.log"
+grep -q 'playing queue=0 step=.*kind=MEANING media=content' "$tmp/playback.log"
+if (( $(wc -l < "$tmp/wavs.txt") < 2 )); then
+  echo "Expected completed cache entries for spelling and full meaning"
   cat "$tmp/files.txt"
   exit 1
 fi
-IFS= read -r wave < "$tmp/wavs.txt"
-adb exec-out run-as com.wordrecall.ttshybrid cat "cache/synthetic_speech_v1/$wave" > "$tmp/v.wav"
-python3 - "$tmp/v.wav" <<'WAV'
+while IFS= read -r wave; do
+  adb exec-out run-as com.wordrecall.ttshybrid cat "cache/synthetic_speech_v1/$wave" > "$tmp/$wave"
+done < "$tmp/wavs.txt"
+python3 - "$tmp" <<'WAV'
 from array import array
+from pathlib import Path
 import sys
 import wave
-with wave.open(sys.argv[1], "rb") as f:
-    assert f.getframerate() >= 16000 and f.getsampwidth() == 2
-    samples = array("h", f.readframes(f.getnframes()))
-    assert len(samples) >= f.getframerate() / 10 and max(map(abs, samples)) > 300
+for path in Path(sys.argv[1]).glob("*.wav"):
+    with wave.open(str(path), "rb") as f:
+        assert f.getframerate() >= 16000 and f.getsampwidth() == 2 and f.getnchannels() == 1, path.name
+        samples = array("h", f.readframes(f.getnframes()))
+        assert len(samples) >= f.getframerate() / 10 and max(map(abs, samples)) > 300, path.name
 WAV
 adb logcat -d -s 'WordRecallLetters:D' '*:S' > "$tmp/letters.log"
 if ! grep -q 'Using packaged 26-letter bank' "$tmp/letters.log"; then

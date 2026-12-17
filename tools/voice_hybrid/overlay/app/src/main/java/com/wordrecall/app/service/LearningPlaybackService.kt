@@ -4,6 +4,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -32,6 +33,10 @@ class LearningPlaybackService : MediaSessionService() {
             val debug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
             addListener(object : Player.Listener {
                 private var lastExposure: String? = null
+
+                override fun onPlayerError(error: PlaybackException) {
+                    if (debug) Log.e("WordRecallPlayback", "Local audio playback failed: ${error.errorCodeName}", error)
+                }
 
                 override fun onEvents(player: Player, events: Player.Events) {
                     if (player.mediaItemCount == 0) lastExposure = null

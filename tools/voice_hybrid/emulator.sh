@@ -48,6 +48,9 @@ cleanup() {
     tail -80 "$tmp/emulator.log" >&2 || true
     timeout 10 adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mShowingLockscreen' >&2 || true
     timeout 15 adb logcat -d -b crash >&2 || true
+    timeout 15 adb logcat -d -s 'WordRecallPlayback:D' 'WordRecallSpeech:D' 'WordRecallLetters:D' 'ExoPlayerImplInternal:W' 'AndroidRuntime:E' 'lmkd:I' 'ActivityManager:W' '*:S' >&2 || true
+    timeout 10 adb shell dumpsys activity services com.wordrecall.ttshybrid >&2 || true
+    timeout 10 adb shell cat /proc/meminfo | head -12 >&2 || true
   fi
   kill "$emu" 2>/dev/null || true
   for ((attempt=0; attempt<20; attempt++)); do
@@ -70,13 +73,18 @@ for ((attempt=0; attempt<100; attempt++)); do
   sleep 3
 done
 test "$booted" = 1
-page_size="$(adb shell getconf PAGE_SIZE | tr -d '\r\n')"
+# getconf is not included in the Android 8 default image.
+page_size="$(adb shell getconf PAGE_SIZE 2>/dev/null | tr -d '\r\n' || true)"
+if [[ ! "$page_size" =~ ^[0-9]+$ ]]; then
+  page_kib="$(adb shell cat /proc/self/smaps 2>/dev/null | awk '/^KernelPageSize:/ && !seen++ { print $2 }' || true)"
+  if [[ "$page_kib" =~ ^[0-9]+$ ]]; then page_size="$((page_kib * 1024))"; else page_size=unavailable; fi
+fi
 if [[ "$image_variant" == google_apis_ps16k ]]; then
   [[ "$page_size" == 16384 ]] || { echo "Expected a 16 KiB runtime, found $page_size" >&2; exit 1; }
 fi
 actual_abi="$(adb shell getprop ro.product.cpu.abi | tr -d '\r\n')"
 [[ "$actual_abi" == "$image_abi" ]] || { echo "Unexpected runtime ABI: $actual_abi" >&2; exit 1; }
-echo "Android API $api_level, image $image_variant ($actual_abi), runtime page size $page_size bytes."
+echo "Android API $api_level, image $image_variant ($actual_abi), runtime page size $page_size bytes or unavailable."
 # On the disposable Google image, use airplane mode before disabling radios.
 # The API 35 16 KiB image previously died in the system Wi-Fi scoring thread.
 if [[ "$image_variant" == google_apis_ps16k ]]; then
@@ -88,18 +96,21 @@ adb shell svc data disable
 # Device-only setup: keep the fresh emulator awake and dismiss its insecure test lock.
 adb shell settings put system screen_off_timeout 2147483647
 adb shell settings put secure anr_show_background 0
-adb shell locksettings set-disabled true
+# The old fixture lacks some lock-management commands. Launch/visibility remains mandatory.
+adb shell locksettings set-disabled true || [[ "$api_level" == 26 ]]
 adb shell wm size 1080x1920
 adb shell wm density 360
 adb shell input keyevent KEYCODE_WAKEUP
-adb shell wm dismiss-keyguard
+adb shell wm dismiss-keyguard || [[ "$api_level" == 26 ]]
 adb shell input keyevent KEYCODE_MENU
 proof="${1:?Bundled synthetic candidate APK}"
 adb install "$proof"
 adb shell am force-stop com.android.launcher3
+# Measure the fresh start independently of later long-running playback checks.
+if [[ "$api_level:$image_variant" == 35:default ]]; then
+  bash tools/voice_hybrid/measure_compact_start.sh
+  adb shell pm clear com.wordrecall.ttshybrid | grep -q Success
+fi
 bash tools/voice_hybrid/screenoff.sh
 bash tools/voice_hybrid/essay_smoke.sh
 bash tools/voice_hybrid/daily_card_smoke.sh
-if [[ "$api_level:$image_variant" == 35:default ]]; then
-  bash tools/voice_hybrid/measure_compact_start.sh
-fi

@@ -61,6 +61,15 @@ class SyntheticSpeechProvider : ContentProvider() {
             val phones = plan.getJSONArray("phones")
             val sid = plan.getInt("sid")
             val file = File.createTempFile("utterance", ".wav", dir)
+            val debug = app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+            val startNs = System.nanoTime()
+            // Report only speech type and timing, never an imported essay's text.
+            val kind = when {
+                isEssay -> "essay"
+                plan.optBoolean("spelling") -> "spelling"
+                else -> uri.lastPathSegment?.substringBeforeLast('.') ?: "unknown"
+            }
+            if (debug) android.util.Log.d("WordRecallSpeech", "Rendering $kind")
             try {
                 if (plan.optBoolean("spelling")) {
                     val bank = letterBanks.getOrPut(sid) {
@@ -97,6 +106,10 @@ class SyntheticSpeechProvider : ContentProvider() {
                     writeWave(file, clipAudio.samples, clipAudio.sampleRate)
                 }
                 if (!file.renameTo(clip)) throw FileNotFoundException("Unable to save synthesized clip")
+                if (debug) android.util.Log.d("WordRecallSpeech", "Completed $kind after ${(System.nanoTime() - startNs) / 1_000_000} ms")
+            } catch (error: Exception) {
+                if (debug) android.util.Log.e("WordRecallSpeech", "Rendering failed for $kind", error)
+                throw error
             } finally {
                 file.delete()
             }
