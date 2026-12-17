@@ -11,6 +11,8 @@ fi
 api_level="${WORDRECALL_API_LEVEL:-31}"
 case "$api_level" in 31|35) ;; *) echo "Unsupported test API level: $api_level" >&2; exit 1;; esac
 avd="wordrecall_api${api_level}"
+partition_mib=3072
+if [[ "$api_level" = 31 ]]; then partition_mib=2048; fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 export ANDROID_AVD_HOME="$tmp/avd"
@@ -29,9 +31,9 @@ fi
 avd_config="$ANDROID_AVD_HOME/$avd.avd/config.ini"
 test -s "$avd_config"
 sed -i '/^disk[.]dataPartition[.]size[[:space:]]*=/d' "$avd_config"
-printf '\ndisk.dataPartition.size=3072M\n' >> "$avd_config"
+printf '\ndisk.dataPartition.size=%sM\n' "$partition_mib" >> "$avd_config"
 df -h "$ANDROID_AVD_HOME"
-"$emulator" -avd "$avd" -partition-size 3072 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
+"$emulator" -avd "$avd" -partition-size "$partition_mib" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
 emu=$!
 cleanup() {
   local status=$?
