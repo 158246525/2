@@ -32,13 +32,22 @@ df -h "$ANDROID_AVD_HOME"
 "$emulator" -avd "$avd" -partition-size 3072 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
 emu=$!
 cleanup() {
-  if [[ "$?" -ne 0 ]]; then
+  local status=$?
+  trap - EXIT
+  if [[ "$status" -ne 0 ]]; then
     tail -80 "$tmp/emulator.log" >&2 || true
     timeout 10 adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mShowingLockscreen' >&2 || true
     timeout 15 adb logcat -d -b crash >&2 || true
   fi
   kill "$emu" 2>/dev/null || true
-  rm -rf "$tmp"
+  for ((attempt=0; attempt<20; attempt++)); do
+    kill -0 "$emu" 2>/dev/null || break
+    sleep .25
+  done
+  kill -KILL "$emu" 2>/dev/null || true
+  wait "$emu" 2>/dev/null || true
+  rm -rf "$tmp" || echo "The runner will remove the temporary emulator directory." >&2
+  exit "$status"
 }
 trap cleanup EXIT
 booted=0
