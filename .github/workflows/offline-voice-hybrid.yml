@@ -17,20 +17,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - api: 26
-            variant: default
-            abi: x86
-          - api: 31
-            variant: default
-            abi: x86_64
           - api: 35
+            sdk_api: '35'
             variant: default
             abi: x86_64
           - api: 36
+            sdk_api: '36'
             variant: google_apis_ps16k
+            abi: x86_64
+          - api: 37
+            sdk_api: '37.0'
+            variant: google_apis
             abi: x86_64
     env:
       WORDRECALL_API_LEVEL: ${{ matrix.api }}
+      WORDRECALL_SDK_API: ${{ matrix.sdk_api }}
       WORDRECALL_IMAGE_VARIANT: ${{ matrix.variant }}
       WORDRECALL_IMAGE_ABI: ${{ matrix.abi }}
       WORDRECALL_EXPECT_CORE_BANK: '1'
@@ -47,7 +48,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools emulator system-images;android-${{ matrix.api }};${{ matrix.variant }};${{ matrix.abi }}'
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools emulator cmdline-tools;latest system-images;android-${{ matrix.sdk_api }};${{ matrix.variant }};${{ matrix.abi }}'
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
