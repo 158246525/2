@@ -637,6 +637,8 @@ private fun stepLabel(step: PlaybackStep): String = when (step.kind) {
     StepKind.WORD -> "单词复述 · 第 ${step.ordinal} 遍"
     StepKind.SPELLING -> "逐字母拼写"
     StepKind.MEANING -> "中文释义"
+    StepKind.CORE_GLOSS -> "核心中文词义"
+    StepKind.BREATH -> "换气停顿"
     StepKind.EXAMPLE -> "英文例句 · 第 ${step.ordinal} 遍"
     StepKind.TRANSLATION -> "例句中文翻译"
     StepKind.RECALL -> "主动回忆"
