@@ -1,0 +1,222 @@
+[
+  {
+    "id": "major-wordnet-i8065",
+    "wordId": "major",
+    "category": "新知",
+    "english": "A **major** issue has more importance than a minor one; it need not be physically large.",
+    "chinese": "**主要的**问题比次要问题更重要，不一定是体积更大的东西。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/major",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i8065"
+  },
+  {
+    "id": "minor-wordnet-i8064",
+    "wordId": "minor",
+    "category": "新知",
+    "english": "A student can take history as a **minor** without making it their main subject.",
+    "chinese": "学生可以把历史作为**辅修专业**，不必以它作为主修。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/minor",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i8064"
+  },
+  {
+    "id": "negative-wordnet-i10005",
+    "wordId": "negative",
+    "category": "新知",
+    "english": "A **negative** test result means the test did not detect what it was looking for.",
+    "chinese": "**阴性**结果指这次检测没有发现它要寻找的目标。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/negative",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i10005"
+  },
+  {
+    "id": "negative-wordnet-i1988",
+    "wordId": "negative",
+    "category": "新知",
+    "english": "An electron has a **negative** electric charge.",
+    "chinese": "电子带**负**电荷。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/negative",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i1988"
+  },
+  {
+    "id": "original-wordnet-i5541",
+    "wordId": "original",
+    "category": "新知",
+    "english": "An **original** version came first; a copy or a revision came later.",
+    "chinese": "**最初的**版本先出现，复制件或修订版都在它之后。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/original",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i5541"
+  },
+  {
+    "id": "original-wordnet-i56056",
+    "wordId": "original",
+    "category": "新知",
+    "english": "An **original** may be the recording from which other copies are made.",
+    "chinese": "其他录音副本可能都来自同一份**原版**。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/original",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i56056"
+  },
+  {
+    "id": "academic-wordnet-i14445",
+    "wordId": "academic",
+    "category": "新知",
+    "english": "An **academic** journal serves a field of study rather than reporting general daily news.",
+    "chinese": "**学术**期刊面向特定研究领域，不是报道日常新闻的综合媒体。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/academic",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i14445"
+  },
+  {
+    "id": "academic-wordnet-i4730",
+    "wordId": "academic",
+    "category": "新知",
+    "english": "An **academic** question can be theoretical rather than one that requires immediate action.",
+    "chinese": "有些**理论性**问题适合讨论，不需要马上采取行动。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/academic",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i4730"
+  },
+  {
+    "id": "active-wordnet-i8316",
+    "wordId": "active",
+    "category": "新知",
+    "english": "An **active** member takes part rather than merely having a name on the list.",
+    "chinese": "**积极参与的**成员实际参加活动，并非只在名单上挂名。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/active",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i8316"
+  },
+  {
+    "id": "active-wordnet-i109443",
+    "wordId": "active",
+    "category": "新知",
+    "english": "In the **active** voice, the subject performs the action, as in “Mia opened the door.”",
+    "chinese": "在**主动**语态里，主语执行动作，例如“米娅打开了门”。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/active",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i109443"
+  },
+  {
+    "id": "advocate-wordnet-i88102",
+    "wordId": "advocate",
+    "category": "新知",
+    "english": "An **advocate** publicly supports a cause or makes the case for an idea.",
+    "chinese": "**倡导者**会公开支持某项事业，或为一个主张提出理由。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/advocate",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i88102"
+  },
+  {
+    "id": "advocate-wordnet-i25996",
+    "wordId": "advocate",
+    "category": "新知",
+    "english": "As a verb, to **advocate** for a change is to push for it to happen.",
+    "chinese": "用作动词时，**倡导**一项改变是指积极推动它实现。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/advocate",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i25996"
+  },
+  {
+    "id": "agency-wordnet-i80946",
+    "wordId": "agency",
+    "category": "新知",
+    "english": "A government **agency** is an administrative body within a government.",
+    "chinese": "政府**机构**是政府内部承担行政职能的组织。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/agency",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i80946"
+  },
+  {
+    "id": "agency-wordnet-i79552",
+    "wordId": "agency",
+    "category": "新知",
+    "english": "A travel **agency** is an organization that provides services such as arranging trips.",
+    "chinese": "旅行**代理机构**可以提供安排出行等服务。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/agency",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i79552"
+  },
+  {
+    "id": "aspect-wordnet-i67617",
+    "wordId": "aspect",
+    "category": "新知",
+    "english": "When reviewing an idea, one **aspect** may be cost and another may be convenience.",
+    "chinese": "评估一个想法时，成本是一个**方面**，便利性则是另一个方面。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/aspect",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i67617"
+  },
+  {
+    "id": "aspect-wordnet-i109450",
+    "wordId": "aspect",
+    "category": "新知",
+    "english": "In grammar, **aspect** can show whether an action is ongoing or completed.",
+    "chinese": "在语法里，**体**可以表示动作是正在进行还是已经完成。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/aspect",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i109450"
+  },
+  {
+    "id": "charge-wordnet-i97678",
+    "wordId": "charge",
+    "category": "新知",
+    "english": "In physics, electric **charge** is not a payment or fee.",
+    "chinese": "在物理学里，**电荷**不是要付的钱或费用。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/charge",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i97678"
+  },
+  {
+    "id": "charge-wordnet-i33338",
+    "wordId": "charge",
+    "category": "新知",
+    "english": "A shop can **charge** for delivery even when the goods themselves are on sale.",
+    "chinese": "即便商品在打折，店铺也可以对配送**收费**。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/charge",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i33338"
+  },
+  {
+    "id": "compass-wordnet-i52224",
+    "wordId": "compass",
+    "category": "新知",
+    "english": "A navigational **compass** is used to find directions.",
+    "chinese": "导航用的**指南针**用于辨别方向。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/compass",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i52224"
+  },
+  {
+    "id": "compass-wordnet-i52225",
+    "wordId": "compass",
+    "category": "新知",
+    "english": "In geometry, a **compass** is used to draw circles rather than find north.",
+    "chinese": "在几何里，**圆规**用于画圆，不是用来找北方。",
+    "source": "Open English WordNet 2024 / Chinese Open Wordnet 1.1 · 词汇新知（据词义改写）",
+    "url": "https://en-word.net/view/lemma/compass",
+    "mandarinUrl": "https://bond-lab.github.io/cow/",
+    "sense": "i52225"
+  }
+]
