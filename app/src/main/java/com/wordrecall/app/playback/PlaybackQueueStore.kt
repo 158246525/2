@@ -15,9 +15,10 @@ class PlaybackQueueStore(context: Context) {
         val stepIndex: Int,
         val accent: Accent,
         val mode: String,
+        val stageOrder: List<PlaybackStage>,
     )
 
-    fun save(queue: List<ScheduledWord>, queueIndex: Int, stepIndex: Int, accent: Accent, mode: String) {
+    fun save(queue: List<ScheduledWord>, queueIndex: Int, stepIndex: Int, accent: Accent, mode: String, stageOrder: List<PlaybackStage>) {
         if (queue.isEmpty()) {
             prefs.edit().remove(KEY).apply()
             return
@@ -36,6 +37,7 @@ class PlaybackQueueStore(context: Context) {
             .put("step_index", stepIndex.coerceAtLeast(0))
             .put("accent", accent.name)
             .put("mode", mode)
+            .put("stage_order", stageOrder.joinToString(",") { it.name })
         prefs.edit().putString(KEY, root.toString()).apply()
     }
 
@@ -56,7 +58,7 @@ class PlaybackQueueStore(context: Context) {
             val stepIndex = root.optInt("step_index").coerceAtLeast(0)
             val accent = if (root.optString("accent") == Accent.UK.name) Accent.UK else Accent.US
             val mode = root.optString("mode", "高频记忆").takeIf { it in setOf("高频记忆", "强化训练", "快速浏览") } ?: "高频记忆"
-            SavedPlayback(restored, queueIndex, stepIndex, accent, mode)
+            SavedPlayback(restored, queueIndex, stepIndex, accent, mode, PlaybackStage.decode(root.optString("stage_order")))
         }.getOrNull()
     }
 

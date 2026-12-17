@@ -1,10 +1,25 @@
 package com.wordrecall.app.playback
 
 import com.wordrecall.app.data.WordEntry
+import kotlin.random.Random
 
 /** Playback is represented as immutable, addressable steps so pause/resume never restarts a word. */
 enum class Accent { US, UK }
 enum class StepKind { WORD, SPELLING, MEANING, EXAMPLE, TRANSLATION, RECALL }
+enum class PlaybackStage(val label: String) {
+    WORD("单词"), SPELLING("拼写"), MEANING("释义"), EXAMPLES("例句与翻译");
+    companion object {
+        fun decode(raw: String): List<PlaybackStage> {
+            val decoded = raw.split(",").mapNotNull { token -> entries.firstOrNull { it.name == token } }
+            return decoded.takeIf { it.size == entries.size && it.toSet().size == entries.size } ?: entries
+        }
+    }
+}
+
+internal fun chooseVocabulary(
+    available: List<WordEntry>, count: Int, shuffle: Boolean, random: Random = Random.Default,
+): List<WordEntry> = (if (shuffle) available.shuffled(random) else available).take(count.coerceAtLeast(0))
+
 data class PlaybackStep(val kind: StepKind, val ordinal: Int = 1)
 data class PlaybackCursor(val wordId: String, val stepIndex: Int, val cycle: Int)
 data class RecallSettings(
@@ -14,7 +29,8 @@ data class RecallSettings(
     val meaningEnabled: Boolean = true,
     val examplesEnabled: Boolean = true,
     val exampleRepeats: Int = 2,
-    val recallPauseMillis: Long = 2500
+    val recallPauseMillis: Long = 2500,
+    val stageOrder: List<PlaybackStage> = PlaybackStage.entries
 )
 data class ScheduledWord(val word: WordEntry, val dueCycle: Int, val priority: Int = 0, val isReview: Boolean = false)
 data class RecallGrade(val correct: Boolean, val confidence: Int)
@@ -22,15 +38,19 @@ data class ReviewState(val intervalCycles: Int = 2, val failures: Int = 0, val s
 
 class RecallEngine(private val settings: RecallSettings) {
     fun stepsFor(word: WordEntry): List<PlaybackStep> = buildList {
-        repeat(settings.wordRepeats.coerceIn(1, 5)) { add(PlaybackStep(StepKind.WORD, it + 1)) }
-        if (settings.spellingEnabled) {
-            add(PlaybackStep(StepKind.SPELLING)); add(PlaybackStep(StepKind.WORD, settings.wordRepeats.coerceIn(1, 5) + 1))
-        }
-        if (settings.meaningEnabled) add(PlaybackStep(StepKind.MEANING))
-        if (settings.examplesEnabled && word.examples.isNotEmpty()) {
-            add(PlaybackStep(StepKind.EXAMPLE, 1))
-            add(PlaybackStep(StepKind.TRANSLATION, 1))
-            repeat((settings.exampleRepeats.coerceIn(1, 3) - 1)) { add(PlaybackStep(StepKind.EXAMPLE, it + 2)) }
+        val repeats = settings.wordRepeats.coerceIn(1, 5)
+        for (stage in settings.stageOrder) when (stage) {
+            PlaybackStage.WORD -> repeat(repeats) { add(PlaybackStep(StepKind.WORD, it + 1)) }
+            PlaybackStage.SPELLING -> if (settings.spellingEnabled) {
+                add(PlaybackStep(StepKind.SPELLING))
+                add(PlaybackStep(StepKind.WORD, repeats + 1))
+            }
+            PlaybackStage.MEANING -> if (settings.meaningEnabled) add(PlaybackStep(StepKind.MEANING))
+            PlaybackStage.EXAMPLES -> if (settings.examplesEnabled && word.examples.isNotEmpty()) {
+                add(PlaybackStep(StepKind.EXAMPLE, 1))
+                add(PlaybackStep(StepKind.TRANSLATION, 1))
+                repeat(settings.exampleRepeats.coerceIn(1, 3) - 1) { add(PlaybackStep(StepKind.EXAMPLE, it + 2)) }
+            }
         }
         add(PlaybackStep(StepKind.RECALL))
     }

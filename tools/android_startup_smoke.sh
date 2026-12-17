@@ -9,11 +9,20 @@ if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
 avd=wordrecall_api35
-printf "no\n" | avdmanager create avd --force --name "$avd" --package "system-images;android-35;default;x86_64"
 tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+export ANDROID_AVD_HOME="$tmp/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK location missing}}"
 emulator="$sdk/emulator/emulator"
-test -x "$emulator" || { echo "Missing executable: $emulator" >&2; exit 1; }
+test -x "$emulator"
+printf "no\n" | avdmanager create avd --force --name "$avd" --path "$ANDROID_AVD_HOME/$avd.avd" --package "system-images;android-35;default;x86_64"
+if ! "$emulator" -list-avds | grep -Fxq "$avd"; then
+  avdmanager list avd >&2
+  ls -la "$ANDROID_AVD_HOME" >&2
+  echo "Emulator could not find the AVD created for this job." >&2
+  exit 1
+fi
 "$emulator" -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
 emu=$!
 cleanup() {

@@ -17,6 +17,22 @@ class RecallEngineTest {
         assertEquals(StepKind.RECALL, steps.last().kind)
     }
 
+    @Test fun vocabularyAndStageOrderAreIndependent() {
+        val words = (0..11).map { sample.copy(id = "w$it", word = "word$it") }
+        val sourceOrder = chooseVocabulary(words, 6, false)
+        assertEquals(words.take(6), sourceOrder)
+        val shuffled = chooseVocabulary(words, 6, true, kotlin.random.Random(18))
+        assertEquals(6, shuffled.distinctBy { it.id }.size)
+        assertTrue(shuffled.all { it in words })
+        assertNotEquals(sourceOrder, shuffled)
+        val reordered = RecallEngine(RecallSettings(stageOrder = PlaybackStage.decode("MEANING,WORD,SPELLING,EXAMPLES")))
+        assertEquals(sourceOrder, reordered.interleave(sourceOrder).filterNot { it.isReview }.map { it.word })
+        val steps = reordered.stepsFor(sample)
+        assertEquals(StepKind.MEANING, steps.first().kind)
+        assertEquals(StepKind.RECALL, steps.last().kind)
+        assertEquals(PlaybackStage.entries, PlaybackStage.decode("WORD,WORD,SPELLING,EXAMPLES"))
+    }
+
     @Test fun interleavingRevisitsEarlierWords() {
         val words = listOf(sample, sample.copy(id="ability", word="ability"), sample.copy(id="able", word="able"), sample.copy(id="about", word="about"))
         val queue = RecallEngine(RecallSettings()).interleave(words)
