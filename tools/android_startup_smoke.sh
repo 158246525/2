@@ -11,7 +11,10 @@ fi
 avd=wordrecall_api35
 printf "no\n" | avdmanager create avd --force --name "$avd" --package "system-images;android-35;default;x86_64"
 tmp="$(mktemp -d)"
-emulator -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
+sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK location missing}}"
+emulator="$sdk/emulator/emulator"
+test -x "$emulator"
+"$emulator" -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > "$tmp/emulator.log" 2>&1 &
 emu=$!
 cleanup() {
   if [[ "$?" -ne 0 ]]; then
@@ -24,7 +27,7 @@ cleanup() {
 trap cleanup EXIT
 booted=0
 for ((attempt=0; attempt<100; attempt++)); do
-  kill -0 "$emu"
+  kill -0 "$emu" 2>/dev/null || { echo "Emulator exited before Android booted" >&2; exit 1; }
   if [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then
     booted=1
     break
