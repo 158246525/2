@@ -52,8 +52,11 @@ class LearningPlaybackService : MediaSessionService() {
                     }
                     if (debug) {
                         val kind = item.mediaMetadata.extras?.getString(STEP_KIND_KEY).orEmpty()
-                        val medium = item.requestMetadata.mediaUri?.scheme.orEmpty()
-                        Log.d("WordRecallPlayback", "playing queue=${cursor[1]} step=${cursor[2]} kind=$kind media=$medium")
+                        val uri = item.requestMetadata.mediaUri
+                        val medium = uri?.scheme.orEmpty()
+                        val voice = uri?.pathSegments?.takeIf { it.firstOrNull() == "audio" }
+                            ?.getOrNull(1)?.takeIf { it in setOf("en-us", "en-uk", "zh") }.orEmpty()
+                        Log.d("WordRecallPlayback", "playing queue=${cursor[1]} step=${cursor[2]} kind=$kind media=$medium voice=$voice")
                     }
                 }
             })

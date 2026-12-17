@@ -6,6 +6,14 @@ trap 'echo "Screen-off playback assertion failed at line $LINENO: $BASH_COMMAND"
 trap 'adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 adb shell wm size 1080x1920
 adb shell wm density 360
+expected_english=en-us
+if [[ "${WORDRECALL_API_LEVEL:-35}" == 37 ]]; then
+  expected_english=en-uk
+  # Persisted selection fixture for the English asset-routing check; still start playback via UI.
+  adb shell am force-stop com.wordrecall.ttshybrid
+  printf '%s\n' '<?xml version="1.0" encoding="utf-8"?><map><string name="default_accent">UK</string></map>' > "$tmp/accent.xml"
+  adb shell "run-as com.wordrecall.ttshybrid sh -c 'mkdir -p shared_prefs && cat > shared_prefs/playback_options.xml'" < "$tmp/accent.xml"
+fi
 adb shell am start -W -n com.wordrecall.ttshybrid/com.wordrecall.app.MainActivity
 for attempt in $(seq 1 8); do
   focus="$(timeout 8 adb shell dumpsys window | grep -m1 'mCurrentFocus' || true)"
@@ -70,8 +78,9 @@ for attempt in $(seq 1 170); do
 done
 cat "$tmp/playback.log"
 test "$advanced" = 1 || { echo "Expected playback at three queue positions"; exit 1; }
-grep -q 'playing queue=0 step=0 kind=WORD' "$tmp/playback.log"
-grep -q 'playing queue=0 step=1 kind=CORE_GLOSS' "$tmp/playback.log"
+grep -q "playing queue=0 step=0 kind=WORD media=asset voice=$expected_english" "$tmp/playback.log"
+grep -q 'playing queue=0 step=1 kind=CORE_GLOSS media=asset voice=zh' "$tmp/playback.log"
+echo "Passed: $expected_english and fixed Mandarin core gloss played from bundled offline assets."
 grep -q 'playing queue=0 step=2 kind=BREATH' "$tmp/playback.log"
 grep -q 'playing queue=1 step=1 kind=CORE_GLOSS' "$tmp/playback.log"
 if grep -q 'kind=RECALL' "$tmp/playback.log"; then
