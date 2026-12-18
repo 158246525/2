@@ -99,16 +99,16 @@ jobs:
         part: [us0, us1, us2, us3, us4, us5, uk0, uk1, uk2, uk3, uk4, uk5, zh0, zh1, zh2, zh3, zh4, zh5]
     steps:
       - uses: actions/checkout@v4
-      - name: Reuse the completed speech shard for a packaging-only repair
-        if: contains(github.event.head_commit.message, '[reuse-audio]')
+      - name: Reuse an unchanged completed speech shard
+        if: contains(github.event.head_commit.message, '[reuse-audio]') || (contains(github.event.head_commit.message, '[rerender-us]') && !startsWith(matrix.part, 'us'))
         uses: actions/download-artifact@v4
         with:
           name: speech-${{ matrix.part }}
-          run-id: '50218824198'
+          run-id: '50240407153'
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/rendered
       - uses: actions/setup-python@v5
-        if: ${{ !contains(github.event.head_commit.message, '[reuse-audio]') }}
+        if: ${{ !(contains(github.event.head_commit.message, '[reuse-audio]') || (contains(github.event.head_commit.message, '[rerender-us]') && !startsWith(matrix.part, 'us'))) }}
         with:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
@@ -116,7 +116,7 @@ jobs:
           name: prepared-cet-assets
           path: ${{ runner.temp }}/prepared-assets
       - name: Prepare fixed voice model
-        if: ${{ !contains(github.event.head_commit.message, '[reuse-audio]') }}
+        if: ${{ !(contains(github.event.head_commit.message, '[reuse-audio]') || (contains(github.event.head_commit.message, '[rerender-us]') && !startsWith(matrix.part, 'us'))) }}
         shell: bash
         run: |
           set -euo pipefail
