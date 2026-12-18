@@ -76,6 +76,7 @@ class SyntheticSpeechProvider : ContentProvider() {
                 if (plan.optBoolean("spelling")) {
                     val bank = letterBanks.getOrPut(sid) {
                         LetterSpeechBank.read(app.assets.open("offline_voice/letters-$sid.wrlb"))
+                            .mapValues { cleanLetter(it.value) }
                     }
                     val chunks = List(phones.length()) { bank.getValue(phones.getString(it)) }
                     check(chunks.isNotEmpty())
@@ -138,6 +139,47 @@ class SyntheticSpeechProvider : ContentProvider() {
         bytes.putShort(2).putShort(16).put("data".toByteArray()).putInt(n)
         samples.forEach { bytes.putShort((it.coerceIn(-1f, 1f) * 32767).toInt().toShort()) }
         file.writeBytes(bytes.array())
+    }
+
+    /**
+     * Cleans every packaged letter once before it is used in spelling.  The bank remains lossless
+     * PCM; this removes DC rumble and synthesis tails, then applies short fades and consistent
+     * loudness so adjacent letters never click, smear, or mask final consonants.
+     */
+    private fun cleanLetter(input: FloatArray): FloatArray {
+        require(input.isNotEmpty() && input.all(Float::isFinite))
+        val mean = input.fold(0.0) { sum, value -> sum + value }.div(input.size).toFloat()
+        val filtered = FloatArray(input.size)
+        var previousInput = input.first() - mean
+        var previousOutput = 0f
+        input.forEachIndexed { index, value ->
+            val sample = value - mean
+            val output = .98f * (previousOutput + sample - previousInput)
+            filtered[index] = output
+            previousInput = sample
+            previousOutput = output
+        }
+        val peak = filtered.maxOf { kotlin.math.abs(it) }.coerceAtLeast(.0001f)
+        val threshold = peak * .0025f
+        val first = filtered.indexOfFirst { kotlin.math.abs(it) >= threshold }.coerceAtLeast(0)
+        val last = filtered.indexOfLast { kotlin.math.abs(it) >= threshold }.coerceAtLeast(first)
+        val start = (first - 240).coerceAtLeast(0)
+        val end = (last + 1200).coerceAtMost(filtered.lastIndex) + 1
+        val active = filtered.copyOfRange(start, end)
+        val activePeak = active.maxOf { kotlin.math.abs(it) }.coerceAtLeast(.0001f)
+        val rms = kotlin.math.sqrt(active.fold(0.0) { sum, value -> sum + value * value } / active.size).toFloat()
+        val gain = minOf(.86f / activePeak, .112f / rms.coerceAtLeast(.0001f))
+        val size = active.size.coerceAtLeast(2400)
+        val clean = FloatArray(size)
+        active.forEachIndexed { index, value -> clean[index] = value * gain }
+        val fadeIn = minOf(120, active.size)
+        val fadeOut = minOf(360, active.size)
+        for (i in 0 until fadeIn) clean[i] *= i.toFloat() / fadeIn.coerceAtLeast(1)
+        for (i in 0 until fadeOut) {
+            val at = active.size - 1 - i
+            clean[at] *= i.toFloat() / fadeOut.coerceAtLeast(1)
+        }
+        return clean
     }
 
     private fun prune(dir: File, current: File) {
