@@ -7,7 +7,7 @@ data class VoiceProfile(val lowerEnglish: Boolean = false, val alternateMandarin
     val key get() = "${if (lowerEnglish) 1 else 0}${if (alternateMandarin) 1 else 0}-$gapMs"
     fun english(accent: Accent) = if (accent == Accent.UK) {
         if (lowerEnglish) 26 else 21
-    } else if (lowerEnglish) 16 else 3
+    } else if (lowerEnglish) 3 else 16
     val mandarin get() = if (alternateMandarin) 82 else 9
     fun speaker(path: String): Int = when {
         path.startsWith("audio/zh/") -> mandarin
