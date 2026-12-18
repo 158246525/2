@@ -100,7 +100,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Reuse an unchanged completed speech shard
-        if: contains(github.event.head_commit.message, '[reuse-audio]') || (contains(github.event.head_commit.message, '[rerender-us]') && !startsWith(matrix.part, 'us'))
+        if: contains(github.event.head_commit.message, '[reuse-audio]') || (contains(github.event.head_commit.message, '[rerender-us]') && !startsWith(matrix.part, 'us')) || (contains(github.event.head_commit.message, '[rerender-en]') && startsWith(matrix.part, 'zh'))
         uses: actions/download-artifact@v4
         with:
           name: speech-${{ matrix.part }}
@@ -108,7 +108,7 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/rendered
       - uses: actions/setup-python@v5
-        if: ${{ !(contains(github.event.head_commit.message, '[reuse-audio]') || (contains(github.event.head_commit.message, '[rerender-us]') && !startsWith(matrix.part, 'us'))) }}
+        if: ${{ !(contains(github.event.head_commit.message, '[reuse-audio]') || (contains(github.event.head_commit.message, '[rerender-us]') && !startsWith(matrix.part, 'us')) || (contains(github.event.head_commit.message, '[rerender-en]') && startsWith(matrix.part, 'zh'))) }}
         with:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
@@ -116,7 +116,7 @@ jobs:
           name: prepared-cet-assets
           path: ${{ runner.temp }}/prepared-assets
       - name: Prepare fixed voice model
-        if: ${{ !(contains(github.event.head_commit.message, '[reuse-audio]') || (contains(github.event.head_commit.message, '[rerender-us]') && !startsWith(matrix.part, 'us'))) }}
+        if: ${{ !(contains(github.event.head_commit.message, '[reuse-audio]') || (contains(github.event.head_commit.message, '[rerender-us]') && !startsWith(matrix.part, 'us')) || (contains(github.event.head_commit.message, '[rerender-en]') && startsWith(matrix.part, 'zh'))) }}
         shell: bash
         run: |
           set -euo pipefail
