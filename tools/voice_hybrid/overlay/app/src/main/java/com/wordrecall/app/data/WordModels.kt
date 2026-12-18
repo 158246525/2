@@ -9,9 +9,9 @@ data class WordEntry(
     val word: String,
     val phonetic: String,
     val category: String,
-    val levels: Set<String> = setOf(category),
     val definitions: List<Definition>,
     val examples: List<Example>,
+    val levels: Set<String> = setOf(category),
     val followAlongGloss: String = definitions.firstOrNull()?.meaning.orEmpty().trim(),
     val followAlongExampleIndex: Int? = null,
 )
