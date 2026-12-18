@@ -174,8 +174,12 @@ def main() -> None:
             "ukSpell": f"audio/en-uk/{ident}/spelling.mp3",
             "meaning": f"audio/zh/{ident}/meaning.mp3",
         }
-        plans[routes["usWord"]] = {"sid": 3, "phones": phonemes(us, speakable, "af_heart"), "spelling": False}
-        plans[routes["ukWord"]] = {"sid": 21, "phones": phonemes(uk, speakable, "bf_emma"), "spelling": False}
+        us_phones = phonemes(us, speakable, "af_heart")
+        uk_phones = phonemes(uk, speakable, "bf_emma")
+        plans[routes["usWord"]] = {"sid": 3, "phones": us_phones, "spelling": False}
+        plans[routes["ukWord"]] = {"sid": 21, "phones": uk_phones, "spelling": False}
+        if not row["phonetic"]:
+            row["phonetic"] = "/" + " ".join(us_phones).strip(" .") + "/"
         spelling = [c for c in unicodedata.normalize("NFKD", word).lower() if c in letters_us]
         if not spelling:
             raise SystemExit(f"No spelling letters: {word}")
