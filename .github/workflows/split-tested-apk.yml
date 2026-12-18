@@ -1,0 +1,845 @@
+name: Export tested APK in small parts
+
+on:
+  push:
+    branches: [wordrecall-light]
+    paths:
+      - .github/workflows/split-tested-apk.yml
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download the already tested APK
+        uses: actions/download-artifact@v4
+        with:
+          name: WordRecall-complete-apk
+          path: input
+          repository: 158246525/2
+          run-id: 50240407153
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Split without changing the APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find input -type f -name '*.apk' -print -quit)"
+          test -n "$apk"
+          mkdir -p chunks
+          sha256sum "$apk" | tee chunks/WordRecall.apk.sha256
+          stat -c '%s' "$apk" | tee chunks/WordRecall.apk.size
+          split -b 9000000 -d -a 3 "$apk" chunks/WordRecall.apk.part.
+          find chunks -type f -printf '%f %s bytes\n' | sort
+      - name: Upload reconstruction manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-parts-manifest
+          path: |
+            chunks/WordRecall.apk.sha256
+            chunks/WordRecall.apk.size
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 000
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-000
+          path: chunks/WordRecall.apk.part.000
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 001
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-001
+          path: chunks/WordRecall.apk.part.001
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 002
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-002
+          path: chunks/WordRecall.apk.part.002
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 003
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-003
+          path: chunks/WordRecall.apk.part.003
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 004
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-004
+          path: chunks/WordRecall.apk.part.004
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 005
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-005
+          path: chunks/WordRecall.apk.part.005
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 006
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-006
+          path: chunks/WordRecall.apk.part.006
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 007
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-007
+          path: chunks/WordRecall.apk.part.007
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 008
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-008
+          path: chunks/WordRecall.apk.part.008
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 009
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-009
+          path: chunks/WordRecall.apk.part.009
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 010
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-010
+          path: chunks/WordRecall.apk.part.010
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 011
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-011
+          path: chunks/WordRecall.apk.part.011
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 012
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-012
+          path: chunks/WordRecall.apk.part.012
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 013
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-013
+          path: chunks/WordRecall.apk.part.013
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 014
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-014
+          path: chunks/WordRecall.apk.part.014
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 015
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-015
+          path: chunks/WordRecall.apk.part.015
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 016
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-016
+          path: chunks/WordRecall.apk.part.016
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 017
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-017
+          path: chunks/WordRecall.apk.part.017
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 018
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-018
+          path: chunks/WordRecall.apk.part.018
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 019
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-019
+          path: chunks/WordRecall.apk.part.019
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 020
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-020
+          path: chunks/WordRecall.apk.part.020
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 021
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-021
+          path: chunks/WordRecall.apk.part.021
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 022
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-022
+          path: chunks/WordRecall.apk.part.022
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 023
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-023
+          path: chunks/WordRecall.apk.part.023
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 024
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-024
+          path: chunks/WordRecall.apk.part.024
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 025
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-025
+          path: chunks/WordRecall.apk.part.025
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 026
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-026
+          path: chunks/WordRecall.apk.part.026
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 027
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-027
+          path: chunks/WordRecall.apk.part.027
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 028
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-028
+          path: chunks/WordRecall.apk.part.028
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 029
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-029
+          path: chunks/WordRecall.apk.part.029
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 030
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-030
+          path: chunks/WordRecall.apk.part.030
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 031
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-031
+          path: chunks/WordRecall.apk.part.031
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 032
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-032
+          path: chunks/WordRecall.apk.part.032
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 033
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-033
+          path: chunks/WordRecall.apk.part.033
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 034
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-034
+          path: chunks/WordRecall.apk.part.034
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 035
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-035
+          path: chunks/WordRecall.apk.part.035
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 036
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-036
+          path: chunks/WordRecall.apk.part.036
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 037
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-037
+          path: chunks/WordRecall.apk.part.037
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 038
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-038
+          path: chunks/WordRecall.apk.part.038
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 039
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-039
+          path: chunks/WordRecall.apk.part.039
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 040
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-040
+          path: chunks/WordRecall.apk.part.040
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 041
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-041
+          path: chunks/WordRecall.apk.part.041
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 042
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-042
+          path: chunks/WordRecall.apk.part.042
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 043
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-043
+          path: chunks/WordRecall.apk.part.043
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 044
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-044
+          path: chunks/WordRecall.apk.part.044
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 045
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-045
+          path: chunks/WordRecall.apk.part.045
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 046
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-046
+          path: chunks/WordRecall.apk.part.046
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 047
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-047
+          path: chunks/WordRecall.apk.part.047
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 048
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-048
+          path: chunks/WordRecall.apk.part.048
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 049
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-049
+          path: chunks/WordRecall.apk.part.049
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 050
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-050
+          path: chunks/WordRecall.apk.part.050
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 051
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-051
+          path: chunks/WordRecall.apk.part.051
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 052
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-052
+          path: chunks/WordRecall.apk.part.052
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 053
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-053
+          path: chunks/WordRecall.apk.part.053
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 054
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-054
+          path: chunks/WordRecall.apk.part.054
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 055
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-055
+          path: chunks/WordRecall.apk.part.055
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 056
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-056
+          path: chunks/WordRecall.apk.part.056
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 057
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-057
+          path: chunks/WordRecall.apk.part.057
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 058
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-058
+          path: chunks/WordRecall.apk.part.058
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 059
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-059
+          path: chunks/WordRecall.apk.part.059
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 060
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-060
+          path: chunks/WordRecall.apk.part.060
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 061
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-061
+          path: chunks/WordRecall.apk.part.061
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 062
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-062
+          path: chunks/WordRecall.apk.part.062
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 063
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-063
+          path: chunks/WordRecall.apk.part.063
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 064
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-064
+          path: chunks/WordRecall.apk.part.064
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 065
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-065
+          path: chunks/WordRecall.apk.part.065
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 066
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-066
+          path: chunks/WordRecall.apk.part.066
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 067
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-067
+          path: chunks/WordRecall.apk.part.067
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 068
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-068
+          path: chunks/WordRecall.apk.part.068
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 069
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-069
+          path: chunks/WordRecall.apk.part.069
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 070
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-070
+          path: chunks/WordRecall.apk.part.070
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 071
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-071
+          path: chunks/WordRecall.apk.part.071
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 072
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-072
+          path: chunks/WordRecall.apk.part.072
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 073
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-073
+          path: chunks/WordRecall.apk.part.073
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 074
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-074
+          path: chunks/WordRecall.apk.part.074
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 075
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-075
+          path: chunks/WordRecall.apk.part.075
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 076
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-076
+          path: chunks/WordRecall.apk.part.076
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 077
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-077
+          path: chunks/WordRecall.apk.part.077
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 078
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-078
+          path: chunks/WordRecall.apk.part.078
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 079
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-079
+          path: chunks/WordRecall.apk.part.079
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 080
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-080
+          path: chunks/WordRecall.apk.part.080
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 081
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-081
+          path: chunks/WordRecall.apk.part.081
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 082
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-082
+          path: chunks/WordRecall.apk.part.082
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 083
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-083
+          path: chunks/WordRecall.apk.part.083
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 084
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-084
+          path: chunks/WordRecall.apk.part.084
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 085
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-085
+          path: chunks/WordRecall.apk.part.085
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 086
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-086
+          path: chunks/WordRecall.apk.part.086
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 087
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-087
+          path: chunks/WordRecall.apk.part.087
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 088
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-088
+          path: chunks/WordRecall.apk.part.088
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 089
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-089
+          path: chunks/WordRecall.apk.part.089
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 090
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-090
+          path: chunks/WordRecall.apk.part.090
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 091
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-091
+          path: chunks/WordRecall.apk.part.091
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 092
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-092
+          path: chunks/WordRecall.apk.part.092
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 093
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-093
+          path: chunks/WordRecall.apk.part.093
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 094
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-094
+          path: chunks/WordRecall.apk.part.094
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 095
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-095
+          path: chunks/WordRecall.apk.part.095
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 096
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-096
+          path: chunks/WordRecall.apk.part.096
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 097
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-097
+          path: chunks/WordRecall.apk.part.097
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 098
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-098
+          path: chunks/WordRecall.apk.part.098
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+      - name: Upload part 099
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-part-099
+          path: chunks/WordRecall.apk.part.099
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
