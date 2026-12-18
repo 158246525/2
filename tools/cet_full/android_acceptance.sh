@@ -11,6 +11,9 @@ export ANDROID_AVD_HOME="$tmp/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 avd="wordrecall_complete_${api}"
 emulator="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK missing}}/emulator/emulator"
+if [[ -e /dev/kvm ]]; then
+  sudo chmod 666 /dev/kvm
+fi
 printf 'no\n' | avdmanager create avd --force --name "$avd" --path "$ANDROID_AVD_HOME/$avd.avd" \
   --package "system-images;android-${sdk_api};${variant};x86_64"
 printf '\ndisk.dataPartition.size=4096M\n' >> "$ANDROID_AVD_HOME/$avd.avd/config.ini"
