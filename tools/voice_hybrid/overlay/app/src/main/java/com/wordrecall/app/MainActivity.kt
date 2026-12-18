@@ -78,9 +78,8 @@ private fun LearningApp(words: List<WordEntry>) {
     var category by remember { mutableStateOf(
         playbackPrefs.getString("category", "cet4").takeIf { it in setOf("gaokao", "cet4", "cet6") } ?: "cet4"
     ) }
-    // Versioned key prevents an older saved toggle from silently selecting the previous voice.
-    // false = the new dictionary-clear default; true = the softer backup voice.
-    var englishVoice by remember { mutableStateOf(playbackPrefs.getBoolean("alternate_english_v2", false)) }
+    // The approved English voices are fixed per accent so word, spelling and sentence never drift.
+    val englishVoice = false
     var mandarinVoice by remember { mutableStateOf(playbackPrefs.getBoolean("alternate_mandarin", false)) }
     var spellingGap by remember { mutableIntStateOf(
         playbackPrefs.getInt("spelling_gap", 340).takeIf { it in VoiceProfile.rhythm } ?: 340
@@ -100,7 +99,6 @@ private fun LearningApp(words: List<WordEntry>) {
     LaunchedEffect(count, category, newWordsOnly, englishVoice, mandarinVoice, spellingGap, voiceRate) {
         playbackPrefs.edit().putInt("count", count).putString("category", category)
             .putBoolean("new_only", newWordsOnly)
-            .putBoolean("alternate_english_v2", englishVoice)
             .putBoolean("alternate_mandarin", mandarinVoice)
             .putInt("spelling_gap", spellingGap)
             .putInt("voice_rate", voiceRate).apply()
@@ -683,10 +681,7 @@ private fun LearningApp(words: List<WordEntry>) {
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("发音与播放", color = BodyText, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                                Text("英文音色", color = BodyText, fontSize = 17.sp)
-                                Choices(listOf("词典清晰音", "柔和备用音"), if (englishVoice) "柔和备用音" else "词典清晰音") {
-                                    englishVoice = it == "柔和备用音"
-                                }
+                                Text("英文音色：美式自然音 / 英式自然音", color = BodyText, fontSize = 17.sp)
                                 Text("中文音色", color = BodyText, fontSize = 17.sp)
                                 Choices(listOf("自然女声", "明亮女声"), if (mandarinVoice) "明亮女声" else "自然女声") {
                                     mandarinVoice = it == "明亮女声"
