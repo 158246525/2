@@ -50,6 +50,10 @@ jobs:
           sudo apt-get -qq update
           sudo apt-get -qq install -y espeak-ng
           python -m pip install -q 'kokoro>=0.9.4' 'misaki[en,zh]>=0.9.4'
+          # The small English pipeline does not use curated transformers.  Its
+          # optional spaCy entry point is incompatible with the runner's newer
+          # torch build, so remove only that unused plugin before phonemizing.
+          python -m pip uninstall -y spacy-curated-transformers curated-transformers || true
           root="$RUNNER_TEMP/cet-source"
           out="$RUNNER_TEMP/prepared-assets"
           python -u tools/cet_full/prepare_cet.py \
