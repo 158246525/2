@@ -33,6 +33,7 @@ class LearningAudioBridge(
     private var pending: ((MediaController) -> Unit)? = null
     private var signature: String? = null
     private var essayPosition: ((Int) -> Unit)? = null
+    private var clipFinished: (() -> Unit)? = null
     private var released = false
     private val main = Handler(Looper.getMainLooper())
     private val token = SessionToken(context.applicationContext, ComponentName(context, LearningPlaybackService::class.java))
@@ -41,8 +42,9 @@ class LearningAudioBridge(
         override fun onEvents(player: Player, events: Player.Events) {
             if (signature == null || player.currentMediaItem?.mediaId?.startsWith("$signature/") != true) return
             if (events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) && player.playbackState == Player.STATE_ENDED) {
+                val clipDone = clipFinished
                 stop()
-                onFinished()
+                if (clipDone != null) clipDone() else onFinished()
                 return
             }
             if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) || events.contains(Player.EVENT_POSITION_DISCONTINUITY)) position(player)
@@ -111,6 +113,7 @@ class LearningAudioBridge(
         val action: (MediaController) -> Unit = { player ->
             signature = id
             essayPosition = null
+            clipFinished = null
             if (restore && player.currentMediaItem?.mediaId?.startsWith("$id/") == true && player.playbackState != Player.STATE_ENDED) {
                 position(player)
                 onPaused(!player.playWhenReady)
@@ -124,7 +127,8 @@ class LearningAudioBridge(
         controller?.let(action) ?: run { pending = action }
     }
 
-    internal fun playEssay(plan: EssaySpeechCatalog.Prepared, title: String, start: Int, onSentence: (Int) -> Unit) {
+    internal fun playEssay(plan: EssaySpeechCatalog.Prepared, title: String, start: Int,
+        onSentence: (Int) -> Unit, onClipFinished: (() -> Unit)? = null) {
         if (start !in plan.uris.indices) return
         val id = "essay-" + plan.key
         val items = plan.uris.mapIndexed { i, uri ->
@@ -137,6 +141,7 @@ class LearningAudioBridge(
         val action: (MediaController) -> Unit = { player ->
             signature = id
             essayPosition = onSentence
+            clipFinished = onClipFinished
             player.playWhenReady = true
             player.setMediaItems(items, start, C.TIME_UNSET)
             player.prepare()
@@ -178,6 +183,7 @@ class LearningAudioBridge(
         pending = null
         signature = null
         essayPosition = null
+        clipFinished = null
         controller?.let { it.pause(); it.stop(); it.clearMediaItems() }
     }
 
