@@ -78,7 +78,9 @@ private fun LearningApp(words: List<WordEntry>) {
     var category by remember { mutableStateOf(
         playbackPrefs.getString("category", "cet4").takeIf { it in setOf("gaokao", "cet4", "cet6") } ?: "cet4"
     ) }
-    var englishVoice by remember { mutableStateOf(playbackPrefs.getBoolean("alternate_english", false)) }
+    // Versioned key prevents an older saved toggle from silently selecting the previous voice.
+    // false = the new dictionary-clear default; true = the softer backup voice.
+    var englishVoice by remember { mutableStateOf(playbackPrefs.getBoolean("alternate_english_v2", false)) }
     var mandarinVoice by remember { mutableStateOf(playbackPrefs.getBoolean("alternate_mandarin", false)) }
     var spellingGap by remember { mutableIntStateOf(
         playbackPrefs.getInt("spelling_gap", 340).takeIf { it in VoiceProfile.rhythm } ?: 340
@@ -98,7 +100,7 @@ private fun LearningApp(words: List<WordEntry>) {
     LaunchedEffect(count, category, newWordsOnly, englishVoice, mandarinVoice, spellingGap, voiceRate) {
         playbackPrefs.edit().putInt("count", count).putString("category", category)
             .putBoolean("new_only", newWordsOnly)
-            .putBoolean("alternate_english", englishVoice)
+            .putBoolean("alternate_english_v2", englishVoice)
             .putBoolean("alternate_mandarin", mandarinVoice)
             .putInt("spelling_gap", spellingGap)
             .putInt("voice_rate", voiceRate).apply()
@@ -117,6 +119,7 @@ private fun LearningApp(words: List<WordEntry>) {
     var favorites by remember { mutableStateOf(progressStore.dailyFavoriteIds()) }
     var daily by remember { mutableStateOf<DailyCard?>(null) }
     var dailyDetail by remember { mutableStateOf<DailyCard?>(null) }
+    var dailySpeaking by remember { mutableStateOf(false) }
     var favoriteCategory by remember { mutableStateOf("新知") }
     var audioNotice by remember { mutableStateOf("就绪") }
     var restoringSession by remember { mutableStateOf(false) }
@@ -172,7 +175,10 @@ private fun LearningApp(words: List<WordEntry>) {
     val playableCount = if (followAlong && reusable.isNotEmpty()) reusable.size else minOf(count, available.size)
     // A repeated position for the same word belongs to the same visible card visit.
     LaunchedEffect(tab, current?.word?.id) {
-        daily = if (tab == "开始学习") current?.let { dailyStore.next(it.word.id) ?: fallbackDailyCard(it.word) } else null
+        dailySpeaking = false
+        daily = if (tab == "开始学习") current?.let {
+            dailyStore.nextForStudy(it.word.id) ?: fallbackDailyCard(it.word)
+        } else null
     }
     val settings = remember(accent, mode, sessionStageOrder) {
         when (mode) {
@@ -364,9 +370,6 @@ private fun LearningApp(words: List<WordEntry>) {
                             horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(if (followAlong) FOLLOW_ALONG_MODE else "高频记忆训练", color = BodyText, fontSize = 25.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f))
-                            daily?.takeIf { it.wordId == current.word.id }?.let { card ->
-                                TextButton(onClick = { dailyDetail = card }) { Text("查看每日一句") }
-                            }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("队列 ${queueIndex + 1} / ${queue.size}", color = Muted, fontSize = 15.sp)
@@ -437,6 +440,49 @@ private fun LearningApp(words: List<WordEntry>) {
                                 }
                             }
                         }
+                        daily?.takeIf { it.wordId == current.word.id }?.let { card ->
+                            SentenceCard(
+                                card = card,
+                                saved = card.id in favorites,
+                                speaking = dailySpeaking,
+                                onStar = { favorites = progressStore.toggleDailyFavorite(card.id) },
+                                onPlay = {
+                                    if (dailySpeaking) {
+                                        audioBridge.stop()
+                                        dailySpeaking = false
+                                        paused = true
+                                        audioNotice = "每日一句朗读已停止。"
+                                    } else {
+                                        runCatching {
+                                            audioBridge.stop()
+                                            val plan = EssaySpeechCatalog.prepare(
+                                                context, listOf(card.english.full), accent, voiceProfile, preview = true
+                                            )
+                                            dailySpeaking = true
+                                            audioNotice = "正在朗读每日一句。"
+                                            audioBridge.playEssay(plan, "每日一句", 0, {}, onClipFinished = {
+                                                dailySpeaking = false
+                                                paused = true
+                                                audioNotice = "每日一句朗读完成，可继续当前单词。"
+                                            })
+                                        }.onFailure {
+                                            dailySpeaking = false
+                                            paused = true
+                                            audioNotice = "每日一句朗读失败：${it.message}"
+                                        }
+                                    }
+                                },
+                                onSource = { dailyDetail = card },
+                                onNext = {
+                                    audioBridge.stop()
+                                    dailySpeaking = false
+                                    paused = true
+                                    daily = dailyStore.nextForStudy(current.word.id) ?: fallbackDailyCard(current.word)
+                                    audioNotice = "已更换包含 ${current.word.word} 的句子。"
+                                },
+                                tint = Color(0xFFFFFBF1),
+                            )
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { moveTo(queueIndex, stepIndex, true) }, enabled = step != null, modifier = Modifier.weight(1f)) { Text("重播当前步骤") }
                             OutlinedButton(onClick = { moveTo(queueIndex + 1, 0) }, modifier = Modifier.weight(1f)) { Text("跳至下一个词") }
@@ -476,9 +522,6 @@ private fun LearningApp(words: List<WordEntry>) {
                                     audioNotice = "已从本轮队列移除 ${current.word.word}。"
                                 }
                             }, enabled = current.word.id in mastered, modifier = Modifier.weight(1f)) { Text("移除") }
-                        }
-                        daily?.takeIf { it.wordId == current.word.id }?.let { card ->
-                            DailyCardView(card, card.id in favorites) { favorites = progressStore.toggleDailyFavorite(card.id) }
                         }
                         Text("播放状态：$audioNotice", color = Muted, fontSize = 14.sp)
                         TextButton(onClick = { audioBridge.stop(); queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear() }) { Text("结束本次学习", color = Muted) }
@@ -641,8 +684,8 @@ private fun LearningApp(words: List<WordEntry>) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("发音与播放", color = BodyText, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                                 Text("英文音色", color = BodyText, fontSize = 17.sp)
-                                Choices(listOf("温和女声", "清晰女声"), if (englishVoice) "清晰女声" else "温和女声") {
-                                    englishVoice = it == "清晰女声"
+                                Choices(listOf("词典清晰音", "柔和备用音"), if (englishVoice) "柔和备用音" else "词典清晰音") {
+                                    englishVoice = it == "柔和备用音"
                                 }
                                 Text("中文音色", color = BodyText, fontSize = 17.sp)
                                 Choices(listOf("自然女声", "明亮女声"), if (mandarinVoice) "明亮女声" else "自然女声") {
