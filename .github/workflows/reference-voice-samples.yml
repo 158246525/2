@@ -1,0 +1,98 @@
+name: Reference-style voice samples
+
+on:
+  push:
+    branches: [wordrecall-light]
+    paths:
+      - .github/workflows/reference-voice-samples.yml
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-cet-assets
+          run-id: '50240407153'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prepared
+      - uses: actions/download-artifact@v4
+        with:
+          name: clear-us0
+          run-id: '50024418680'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/clear
+      - name: Render clean dictionary-style candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -q sherpa-onnx lameenc numpy
+          export PREPARED="${RUNNER_TEMP}/prepared"
+          export CLEAR="${RUNNER_TEMP}/clear"
+          export OUT="${RUNNER_TEMP}/voice-candidates"
+          mkdir -p "$OUT"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import lameenc, numpy as np, sherpa_onnx as so
+
+          prepared=Path(os.environ["PREPARED"])
+          clear=Path(os.environ["CLEAR"])
+          out=Path(os.environ["OUT"])
+          model=next(clear.rglob("model.int8.onnx")).parent
+          plans=json.loads((prepared/"offline_voice/plans.json").read_text())["entries"]
+          items={x["word"]:x for x in json.loads((prepared/"audio_manifest.json").read_text())["items"]}
+          engine=so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(
+              kokoro=so.OfflineTtsKokoroModelConfig(
+                  model=str(model/"model.int8.onnx"),
+                  voices=str(model/"voices.bin"),
+                  tokens=str(model/"tokens.txt"),
+              ), num_threads=2,
+          )))
+          rate=24000
+          silence=lambda ms: np.zeros(int(rate*ms/1000),dtype=np.float32)
+          def speak(phones,sid,speed=.91):
+              c=so.GenerationConfig(); c.sid=sid; c.speed=speed
+              c.phoneme_codepoints=[[ord(ch) for ch in p] for p in phones]
+              r=engine.generate(text="",config=c)
+              x=np.asarray(r.samples,dtype=np.float32)
+              peak=max(float(np.max(np.abs(x))),1e-6)
+              nz=np.where(np.abs(x)>peak*.006)[0]
+              if nz.size: x=x[max(0,int(nz[0])-480):min(len(x),int(nz[-1])+1200)].copy()
+              rms=max(float(np.sqrt(np.mean(x*x))),1e-6)
+              x*=min(.90/peak,.118/rms)
+              return x.clip(-1,1)
+          def save(name,pcm):
+              enc=lameenc.Encoder(); enc.set_bit_rate(128); enc.set_in_sample_rate(rate); enc.set_channels(1); enc.set_quality(2)
+              raw=(pcm*32767).astype("<i2").tobytes()
+              (out/name).write_bytes(enc.encode(raw)+enc.flush())
+          candidates=[
+              ("A-美式温和",0,"us"),("B-美式清亮",4,"us"),("C-美式沉稳",8,"us"),("D-美式自然",16,"us"),
+              ("E-英式温和",19,"uk"),("F-英式清晰",21,"uk"),("G-英式沉稳",23,"uk"),("H-英式自然",26,"uk"),
+          ]
+          words=["memory","success","courage","environment","opportunity"]
+          for label,sid,accent in candidates:
+              parts=[]
+              for word in words:
+                  parts += [speak(plans[items[word][accent]["word"]]["phones"],sid),silence(420)]
+              save(label+"-单词.mp3",np.concatenate(parts))
+              word="memory"
+              parts=[speak(plans[items[word][accent]["word"]]["phones"],sid),silence(500)]
+              for phone in plans[items[word][accent]["spelling"]]["phones"]:
+                  parts += [speak([phone],sid,.93),silence(300)]
+              parts += [silence(250),speak(plans[items[word][accent]["word"]]["phones"],sid)]
+              save(label+"-同音色拼写.mp3",np.concatenate(parts))
+          (out/"试听顺序.txt").write_text("单词：memory、success、courage、environment、opportunity\n拼写：memory（单词→逐字母→单词）\n",encoding="utf-8")
+          PY
+          ls -lh "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference-voice-candidates
+          path: ${{ runner.temp }}/voice-candidates
+          compression-level: 0
+          retention-days: 14
