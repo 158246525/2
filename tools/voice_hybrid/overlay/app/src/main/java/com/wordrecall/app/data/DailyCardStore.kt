@@ -94,6 +94,19 @@ class DailyCardStore(context: Context) {
         }
     }
 
+    /**
+     * The learning card keeps the original HTML sentences first, then continues through the
+     * verified extended sentence bank.  A separate cursor makes "换一句" deterministic without
+     * changing the rotation used by the collection pages.
+     */
+    fun nextForStudy(wordId: String): DailyCard? {
+        val source = primary[wordId].orEmpty() + secondary[wordId].orEmpty()
+        val key = "study_$wordId"
+        return nextDailyCard(source, prefs.getString(key, null))?.also {
+            prefs.edit().putString(key, it.id).apply()
+        }
+    }
+
     companion object {
         val categories = listOf("新知", "哲学", "台词", "歌词", "例句")
         private val tatoebaSentence = Regex("""https://tatoeba[.]org/en/sentences/show/[0-9]+""")
