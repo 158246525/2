@@ -1,0 +1,113 @@
+name: Bright clean voice samples
+
+on:
+  push:
+    branches: [wordrecall-light]
+    paths:
+      - .github/workflows/bright-voice-samples.yml
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-cet-assets
+          run-id: '50240407153'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prepared
+      - uses: actions/download-artifact@v4
+        with:
+          name: clear-us0
+          run-id: '50024418680'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/clear
+      - name: Render bright low-noise candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -q sherpa-onnx lameenc numpy
+          export PREPARED="${RUNNER_TEMP}/prepared"
+          export CLEAR="${RUNNER_TEMP}/clear"
+          export OUT="${RUNNER_TEMP}/bright-candidates"
+          mkdir -p "$OUT"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import lameenc, numpy as np, sherpa_onnx as so
+
+          prepared=Path(os.environ["PREPARED"]); clear=Path(os.environ["CLEAR"]); out=Path(os.environ["OUT"])
+          model=next(clear.rglob("model.int8.onnx")).parent
+          plans=json.loads((prepared/"offline_voice/plans.json").read_text())["entries"]
+          items={x["word"]:x for x in json.loads((prepared/"audio_manifest.json").read_text())["items"]}
+          engine=so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(
+              kokoro=so.OfflineTtsKokoroModelConfig(model=str(model/"model.int8.onnx"),
+                  voices=str(model/"voices.bin"),tokens=str(model/"tokens.txt")),num_threads=2)))
+          rate=24000
+          silence=lambda ms: np.zeros(int(rate*ms/1000),dtype=np.float32)
+
+          def clean(x):
+              x=np.asarray(x,dtype=np.float32)
+              x=x-float(x.mean())
+              # Remove low-frequency weight first, then add a very gentle presence lift.
+              hp=np.empty_like(x); pi=float(x[0]); po=0.0
+              for i,s in enumerate(x):
+                  y=.965*(po+float(s)-pi); hp[i]=y; pi=float(s); po=y
+              present=hp.copy(); present[1:]=hp[1:]-.10*hp[:-1]
+              peak=max(float(np.max(np.abs(present))),1e-6)
+              active=np.flatnonzero(np.abs(present)>peak*.004)
+              if active.size:
+                  present=present[max(0,int(active[0])-240):min(len(present),int(active[-1])+1200)]
+              peak=max(float(np.max(np.abs(present))),1e-6)
+              rms=max(float(np.sqrt(np.mean(present*present))),1e-6)
+              present*=min(.88/peak,.105/rms)
+              fi=min(120,len(present)); fo=min(360,len(present))
+              if fi: present[:fi]*=np.linspace(0,1,fi,dtype=np.float32)
+              if fo: present[-fo:]*=np.linspace(1,0,fo,dtype=np.float32)
+              return present.clip(-1,1)
+
+          def speak(phones,sid,speed=.94):
+              c=so.GenerationConfig(); c.sid=sid; c.speed=speed
+              c.phoneme_codepoints=[[ord(ch) for ch in p] for p in phones]
+              return clean(engine.generate(text="",config=c).samples)
+
+          def save(name,pcm):
+              enc=lameenc.Encoder(); enc.set_bit_rate(160); enc.set_in_sample_rate(rate); enc.set_channels(1); enc.set_quality(2)
+              raw=(np.asarray(pcm).clip(-1,1)*32767).astype("<i2").tobytes()
+              (out/name).write_bytes(enc.encode(raw)+enc.flush())
+
+          candidates=[
+              ("美式清亮1",4,"us"),("美式清亮2",7,"us"),("美式清亮3",10,"us"),
+              ("英式清亮1",18,"uk"),("英式清亮2",20,"uk"),("英式清亮3",22,"uk"),("英式清亮4",24,"uk"),
+          ]
+          word_list=["memory","success","courage","environment","opportunity"]
+          spell_list=["memory","success","courage"]
+          for label,sid,accent in candidates:
+              words=[]
+              for w in word_list:
+                  words += [speak(plans[items[w][accent]["word"]]["phones"],sid),silence(460)]
+              save(label+"-单词.mp3",np.concatenate(words))
+              spelling=[]
+              for wi,w in enumerate(spell_list):
+                  phones=plans[items[w][accent]["spelling"]]["phones"]
+                  for i,p in enumerate(phones):
+                      if i: spelling.append(silence(360))
+                      spelling.append(speak([p],sid,.96))
+                  spelling.append(silence(800))
+              save(label+"-纯净拼写.mp3",np.concatenate(spelling))
+          (out/"试听顺序.txt").write_text(
+              "单词：memory、success、courage、environment、opportunity\n拼写：memory、success、courage\n",
+              encoding="utf-8")
+          PY
+          ls -lh "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bright-clean-voice-candidates
+          path: ${{ runner.temp }}/bright-candidates
+          compression-level: 0
+          retention-days: 14
