@@ -30,7 +30,7 @@ def main() -> None:
     # The American default is the clean dictionary-style voice selected after comparing
     # warm learning-app delivery with concise dictionary pronunciation.  The same speaker
     # is also used by the packaged letter bank and sentence renderer.
-    speaker = {"us": 16, "uk": 21, "zh": 3}[language]
+    speaker = {"us": 16, "uk": 26, "zh": 3}[language]
     model_hash = sha256(args.model / "model.int8.onnx")
     plans = json.loads((args.assets / "offline_voice/plans.json").read_text())["entries"]
     manifest = json.loads((args.assets / "audio_manifest.json").read_text())["items"]
