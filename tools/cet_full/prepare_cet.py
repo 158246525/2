@@ -177,14 +177,14 @@ def main() -> None:
         us_phones = phonemes(us, speakable, "af_heart")
         uk_phones = phonemes(uk, speakable, "bf_emma")
         plans[routes["usWord"]] = {"sid": 16, "phones": us_phones, "spelling": False}
-        plans[routes["ukWord"]] = {"sid": 21, "phones": uk_phones, "spelling": False}
+        plans[routes["ukWord"]] = {"sid": 26, "phones": uk_phones, "spelling": False}
         if not row["phonetic"]:
             row["phonetic"] = "/" + " ".join(us_phones).strip(" .") + "/"
         spelling = [c for c in unicodedata.normalize("NFKD", word).lower() if c in letters_us]
         if not spelling:
             raise SystemExit(f"No spelling letters: {word}")
         plans[routes["usSpell"]] = {"sid": 16, "phones": [letters_us[c] + "." for c in spelling], "spelling": True}
-        plans[routes["ukSpell"]] = {"sid": 21, "phones": [letters_uk[c] + "." for c in spelling], "spelling": True}
+        plans[routes["ukSpell"]] = {"sid": 26, "phones": [letters_uk[c] + "." for c in spelling], "spelling": True}
         plans[routes["meaning"]] = {"sid": 3, "phones": phonemes(zh, meaning, "zf_001"), "spelling": False}
         manifest.append({
             "wordId": ident,
