@@ -63,7 +63,24 @@ def definitions(row: dict[str, str] | None, fallback: str) -> list[dict[str, str
 
 
 def phonemes(pipeline, text: str, voice: str) -> list[str]:
-    rows = [item.phonemes.strip() for item in pipeline(text, voice=voice) if item.phonemes.strip()]
+    try:
+        rows = [item.phonemes.strip() for item in pipeline(text, voice=voice) if item.phonemes.strip()]
+    except (IndexError, ValueError):
+        # A few dictionary glosses contain unusual mixed-script clusters that
+        # trigger a tone-sandhi edge case.  Preserve the spoken Chinese by
+        # retrying phrase by phrase, then character by character only for the
+        # failing phrase.  This avoids dropping the whole definition.
+        rows = []
+        pieces = re.findall(r"[\u3400-\u9fff]+|[A-Za-z]+|[0-9]+", text)
+        for piece in pieces:
+            try:
+                rows.extend(item.phonemes.strip() for item in pipeline(piece, voice=voice) if item.phonemes.strip())
+            except (IndexError, ValueError):
+                for char in piece:
+                    try:
+                        rows.extend(item.phonemes.strip() for item in pipeline(char, voice=voice) if item.phonemes.strip())
+                    except (IndexError, ValueError):
+                        continue
     if not rows:
         raise ValueError(f"No phonemes for {text!r}")
     return rows
