@@ -27,7 +27,10 @@ def main() -> None:
     language, shard = args.part[:2], int(args.part[2:])
     if language not in {"us", "uk", "zh"} or shard not in range(6):
         parser.error("invalid part")
-    speaker = {"us": 3, "uk": 21, "zh": 3}[language]
+    # The American default is the clean dictionary-style voice selected after comparing
+    # warm learning-app delivery with concise dictionary pronunciation.  The same speaker
+    # is also used by the packaged letter bank and sentence renderer.
+    speaker = {"us": 16, "uk": 21, "zh": 3}[language]
     model_hash = sha256(args.model / "model.int8.onnx")
     plans = json.loads((args.assets / "offline_voice/plans.json").read_text())["entries"]
     manifest = json.loads((args.assets / "audio_manifest.json").read_text())["items"]
