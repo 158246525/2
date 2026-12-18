@@ -11,7 +11,7 @@ data class WordEntry(
     val category: String,
     val definitions: List<Definition>,
     val examples: List<Example>,
-    val levels: Set<String> = setOf(category),
+    val levels: Set<String> = emptySet(),
     val followAlongGloss: String = definitions.firstOrNull()?.meaning.orEmpty().trim(),
     val followAlongExampleIndex: Int? = null,
 )
