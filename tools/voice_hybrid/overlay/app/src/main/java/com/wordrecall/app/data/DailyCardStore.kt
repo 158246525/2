@@ -36,7 +36,7 @@ internal fun nextDailyCard(cards: List<DailyCard>, lastId: String?): DailyCard? 
 class DailyCardStore(context: Context) {
     private val prefs = context.getSharedPreferences("daily_card_rotation_v1", Context.MODE_PRIVATE)
     private val original: List<DailyCard> = java.util.zip.GZIPInputStream(
-        context.assets.open("data/original_daily.json.gz")
+        context.assets.open("data/original_daily.dat")
     ).bufferedReader().use { input ->
         val rows = JSONArray(input.readText())
         buildList {

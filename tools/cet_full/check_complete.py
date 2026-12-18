@@ -57,7 +57,7 @@ def main() -> None:
             missing.append(name)
     if missing:
         raise SystemExit(f"Missing {len(missing)} packaged assets: {missing[:12]}")
-    original = json.loads(gzip.decompress(data.read("data/original_daily.json.gz")))
+    original = json.loads(gzip.decompress(data.read("data/original_daily.dat")))
     if len(original) < 1500 or len({row[0] for row in original}) != 502:
         raise SystemExit("Original HTML daily sentence bank is incomplete")
     print(json.dumps({"entries": len(words), "counts": expected, "spokenClips": len(manifest) * 3, "speechPlans": len(plans), "originalDailySentences": len(original)}, ensure_ascii=False))
