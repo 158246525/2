@@ -19,7 +19,7 @@ internal class EssayPhonemizer(
     private val alphabet = "A|bi|si|di|i|ɛf|ʤi|Aʧ|I|ʤA|kA|ɛl|ɛm|ɛn|O|pi|kju|ɑɹ|ɛs|ti|ju|vi|dˈʌbəl ju|ɛks|wI|zi".split("|")
 
     fun code(sentence: String): Plan {
-        val s = Normalizer.normalize(sentence.replace('’','\'').replace('−','-'), Normalizer.Form.NFD)
+        val s = Normalizer.normalize(sentence.replace('ł','l').replace('Ł','L').replace('’','\'').replace('−','-'), Normalizer.Form.NFD)
             .replace(Regex("\\p{M}+"), "")
         val spelled = mutableListOf<String>()
         val result = ArrayList<String>()

@@ -23,24 +23,24 @@ import kotlin.math.max
 /** Engineering candidate only: synthetic local fallback for the packaged, verified phoneme plans. */
 class SyntheticSpeechProvider : ContentProvider() {
     private val lock = Any()
-    private val letterCache = LinkedHashMap<Pair<Int, String>, FloatArray>()
     private val letterBanks = mutableMapOf<Int, Map<String, FloatArray>>()
     private val app get() = requireNotNull(context).applicationContext
     private val bundle by lazy {
         JSONObject(app.assets.open("offline_voice/plans.json").bufferedReader().use { it.readText() })
     }
     private val entries by lazy { bundle.getJSONObject("entries") }
-    private val engine by lazy {
+    private val english by lazy { createEngine("english_voice") }
+    private val chinese by lazy { createEngine("offline_voice") }
+    private fun createEngine(dir: String): OfflineTts =
         OfflineTts(assetManager = app.assets, config = OfflineTtsConfig(
             model = OfflineTtsModelConfig(
                 kokoro = OfflineTtsKokoroModelConfig(
-                    model = "offline_voice/model.int8.onnx",
-                    voices = "offline_voice/voices.bin",
-                    tokens = "offline_voice/tokens.txt",
+                    model = "$dir/model.int8.onnx",
+                    voices = "$dir/voices.bin",
+                    tokens = "$dir/tokens.txt",
                 ), numThreads = 2,
             )
         ))
-    }
 
     override fun onCreate() = true
     override fun getType(uri: Uri) = "audio/wav"
@@ -49,9 +49,10 @@ class SyntheticSpeechProvider : ContentProvider() {
         if (mode != "r" || !accepts(app, uri)) throw FileNotFoundException("Unsupported synthetic audio path")
         val assetPath = uri.pathSegments.joinToString("/")
         val isEssay = uri.pathSegments.firstOrNull() == "essay"
-        val plan = (if (isEssay) EssaySpeechCatalog.planFor(uri.pathSegments) else entries.optJSONObject(assetPath))
+        val route = VoiceProfile.parse(assetPath)
+        val plan = (if (isEssay) EssaySpeechCatalog.planFor(uri.pathSegments) else route?.let { entries.optJSONObject(it.first) })
             ?: throw FileNotFoundException("No local speech plan")
-        val salt = if (isEssay) "essay-model-int8-v1" else bundle.getString("source_sha256")
+        val salt = if (isEssay) "essay-clear-v2" else "clear-v2-" + bundle.optString("source_sha256", "complete-cet")
         val digest = MessageDigest.getInstance("SHA-256").digest(
             ("$salt/$assetPath").toByteArray(Charsets.UTF_8)
         ).joinToString("") { "%02x".format(it.toInt() and 255) }
@@ -59,7 +60,8 @@ class SyntheticSpeechProvider : ContentProvider() {
         val clip = File(dir, "$digest.wav")
         if (clip.length() < 44L) {
             val phones = plan.getJSONArray("phones")
-            val sid = plan.getInt("sid")
+            val sid = route?.second ?: plan.getInt("sid")
+            val mandarin = assetPath.startsWith("audio/zh/")
             val file = File.createTempFile("utterance", ".wav", dir)
             val debug = app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
             val startNs = System.nanoTime()
@@ -73,37 +75,43 @@ class SyntheticSpeechProvider : ContentProvider() {
             try {
                 if (plan.optBoolean("spelling")) {
                     val bank = letterBanks.getOrPut(sid) {
-                        runCatching {
-                            LetterSpeechBank.read(app.assets.open("offline_voice/letters-$sid.wrlb"))
-                        }.getOrElse { failure ->
-                            android.util.Log.w("WordRecallLetters", "Unable to read packaged letter bank for speaker $sid", failure)
-                            emptyMap()
-                        }
+                        LetterSpeechBank.read(app.assets.open("offline_voice/letters-$sid.wrlb"))
                     }
-                    if (bank.size == 26 && (0 until phones.length()).all { bank.containsKey(phones.getString(it)) }) android.util.Log.d("WordRecallLetters", "Using packaged 26-letter bank for speaker $sid")
-                    val sampleRate = if (bank.isNotEmpty()) 24_000 else engine.sampleRate()
-                    val chunks = (0 until phones.length()).map { i ->
-                        val phrase = phones.getString(i)
-                        val key = sid to phrase
-                        bank[phrase] ?: letterCache[key] ?: run {
-                            val output = render(sid, arrayOf(phrase.codePoints().toArray()))
-                            check(output.sampleRate == sampleRate && output.samples.isNotEmpty())
-                            if (letterCache.size >= 80) letterCache.remove(letterCache.keys.first())
-                            output.samples.also { letterCache[key] = it }
-                        }
-                    }
-                    val spacing = max(1, (sampleRate * .14).toInt())
-                    val grouped = FloatArray(chunks.sumOf { it.size + spacing })
-                    var cursor = 0
-                    chunks.forEach { chunk ->
+                    val chunks = List(phones.length()) { bank.getValue(phones.getString(it)) }
+                    check(chunks.isNotEmpty())
+                    val sampleRate = 24_000
+                    val gap = requireNotNull(route).third
+                    val spacing = sampleRate * gap / 1000
+                    // The letter waves are unmodified. A break every three letters aids long words.
+                    val extra = if (chunks.size >= 7) sampleRate * gap / 2000 else 0
+                    var cursor = 1200
+                    val grouped = FloatArray(cursor + chunks.sumOf { it.size } + spacing * (chunks.size-1) +
+                        extra * ((chunks.size-1) / 3) + 3840)
+                    chunks.forEachIndexed { index, chunk ->
+                        if (index > 0) cursor += spacing + if (index % 3 == 0) extra else 0
                         chunk.copyInto(grouped, cursor)
-                        cursor += chunk.size + spacing
+                        cursor += chunk.size
                     }
+                    check(cursor + 3840 == grouped.size)
+                    if (debug) android.util.Log.d("WordRecallLetters", "Using packaged 26-letter bank for speaker $sid count=${chunks.size} gap=$gap")
                     writeWave(file, grouped, sampleRate)
                 } else {
-                    val lines = Array(phones.length()) { i -> phones.getString(i).codePoints().toArray() }
-                    val clipAudio = render(sid, lines)
-                    writeWave(file, clipAudio.samples, clipAudio.sampleRate)
+                    val word = route?.first?.endsWith("/word.mp3") == true
+                    val lines = Array(phones.length()) { i ->
+                        val text = phones.getString(i)
+                        (if (word) text.trimEnd('.') + "." else text).codePoints().toArray()
+                    }
+                    val engine = if (mandarin) chinese else english
+                    val speed = if (word) .89f else if (mandarin) .94f else .92f
+                    val output = engine.generateWithConfig("", GenerationConfig(sid = sid, speed = speed, phonemeCodepoints = lines))
+                    val samples = output.samples
+                    val peak = samples.maxOf { kotlin.math.abs(it) }
+                    check(peak > .01f && peak.isFinite())
+                    val rms = kotlin.math.sqrt(samples.fold(0.0) { sum, v -> sum + v * v } / samples.size).toFloat()
+                    val gain = minOf(.86f / peak, .115f / rms.coerceAtLeast(.0001f))
+                    val padded = FloatArray(samples.size + 4080)
+                    samples.forEachIndexed { i, v -> padded[i + 1200] = v * gain }
+                    writeWave(file, padded, output.sampleRate)
                 }
                 if (!file.renameTo(clip)) throw FileNotFoundException("Unable to save synthesized clip")
                 if (debug) android.util.Log.d("WordRecallSpeech", "Completed $kind after ${(System.nanoTime() - startNs) / 1_000_000} ms")
@@ -120,10 +128,6 @@ class SyntheticSpeechProvider : ContentProvider() {
         prune(dir, clip)
         AssetFileDescriptor(fd, 0, size)
     }
-
-    private fun render(voice: Int, phones: Array<IntArray>) = engine.generateWithConfig(
-        "", GenerationConfig(sid = voice, speed = .94f, phonemeCodepoints = phones),
-    )
 
     private fun writeWave(file: File, samples: FloatArray, sampleRate: Int) {
         require(sampleRate > 0 && samples.size >= sampleRate / 10 && samples.all(Float::isFinite))

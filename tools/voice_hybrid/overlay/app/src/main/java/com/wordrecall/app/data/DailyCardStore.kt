@@ -35,7 +35,24 @@ internal fun nextDailyCard(cards: List<DailyCard>, lastId: String?): DailyCard? 
 
 class DailyCardStore(context: Context) {
     private val prefs = context.getSharedPreferences("daily_card_rotation_v1", Context.MODE_PRIVATE)
-    val cards: List<DailyCard> = context.assets.open("data/daily_cards_verified.json").bufferedReader().use { input ->
+    private val original: List<DailyCard> = java.util.zip.GZIPInputStream(
+        context.assets.open("data/original_daily.json.gz")
+    ).bufferedReader().use { input ->
+        val rows = JSONArray(input.readText())
+        buildList {
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONArray(i)
+                val word = row.getString(0)
+                val n = row.getInt(1)
+                val en = MarkedLine.parse(row.getString(2)) ?: continue
+                val zh = MarkedLine.parse(row.getString(3)) ?: continue
+                if (!en.focus.equals(word, ignoreCase = true)) continue
+                add(DailyCard("html-$word-$n", word, row.optString(4, "例句"), en, zh,
+                    if (n < 3) "《单词播放》原版学习例句" else "《单词播放》原版每日短句", ""))
+            }
+        }
+    }
+    private val extended: List<DailyCard> = context.assets.open("data/daily_cards_verified.json").bufferedReader().use { input ->
         val rows = JSONArray(input.readText())
         buildList {
             for (i in 0 until rows.length()) {
@@ -65,14 +82,20 @@ class DailyCardStore(context: Context) {
             }
         }.distinctBy { it.id }.distinctBy { it.wordId to it.english.normalizedText() }
     }
-    private val byWord = cards.groupBy { it.wordId }
+    val cards = original + extended
+    private val primary = original.groupBy { it.wordId }
+    private val secondary = extended.groupBy { it.wordId }
 
-    fun next(wordId: String): DailyCard? = nextDailyCard(byWord[wordId].orEmpty(), prefs.getString(wordId, null))?.also {
-        prefs.edit().putString(wordId, it.id).apply()
+    fun next(wordId: String, extra: Boolean = false): DailyCard? {
+        val source = if (extra) secondary else primary
+        val key = if (extra) wordId else "original_$wordId"
+        return nextDailyCard(source[wordId].orEmpty(), prefs.getString(key, null))?.also {
+            prefs.edit().putString(key, it.id).apply()
+        }
     }
 
     companion object {
-        val categories = listOf("台词", "歌词", "哲学", "新知")
+        val categories = listOf("新知", "哲学", "台词", "歌词", "例句")
         private val tatoebaSentence = Regex("""https://tatoeba[.]org/en/sentences/show/[0-9]+""")
     }
 }

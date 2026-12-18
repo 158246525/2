@@ -1,0 +1,259 @@
+name: Complete CET Android build
+
+on:
+  push:
+    branches: [wordrecall-light]
+    paths:
+      - 'tools/cet_full/**'
+      - 'tools/voice_hybrid/overlay/**'
+      - '.github/workflows/full-cet-build.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: full-cet-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    name: Prepare complete CET catalogue
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned vocabulary sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/cet-source"
+          mkdir -p "$root"
+          curl -fLsS --retry 3 --max-time 240 \
+            https://raw.githubusercontent.com/exam-data/CETVocabulary/1d8547ce8042380b41759f53a63d1beb6bfd72c1/cet_full_list.json \
+            -o "$root/cet.json"
+          printf '%s  %s\n' 2ef4e605968c133b2d8b1e37d6b52acdbf53945b86dfdbb0d8055531618981e7 "$root/cet.json" | sha256sum -c -
+          curl -fLsS --retry 3 --max-time 300 \
+            https://raw.githubusercontent.com/skywind3000/ECDICT/39cfb9672c0906b63569e0453c2e6abfb9ab182a/ecdict.csv \
+            -o "$root/ecdict.csv"
+          curl -fLsS --retry 3 --max-time 60 \
+            https://raw.githubusercontent.com/skywind3000/ECDICT/39cfb9672c0906b63569e0453c2e6abfb9ab182a/LICENSE \
+            -o "$root/ECDICT-LICENSE.txt"
+          sha256sum "$root/ecdict.csv" | tee "$root/ECDICT-SHA256.txt"
+      - name: Build catalogue and speech plans
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y espeak-ng
+          python -m pip install -q 'kokoro>=0.9.4' 'misaki[en,zh]>=0.9.4'
+          root="$RUNNER_TEMP/cet-source"
+          out="$RUNNER_TEMP/prepared-assets"
+          python -u tools/cet_full/prepare_cet.py \
+            --official "$root/cet.json" \
+            --dictionary "$root/ecdict.csv" \
+            --original tools/voice_hybrid/words.json.gz \
+            --output "$out"
+          mkdir -p "$out/notices"
+          cp "$root/ECDICT-LICENSE.txt" "$root/ECDICT-SHA256.txt" "$out/notices/"
+          cat > "$out/notices/CET-SOURCE.txt" <<'NOTICE'
+          四级与六级分组依据《全国大学英语四、六级考试大纲（2016年修订版）》词汇表。
+          官方页面：https://cet.neea.edu.cn/html1/folder/16113/1588-1.htm
+          词形与六级星号经过固定版本的公开整理数据逐项转换。
+          中文释义与音标优先取自 ECDICT，随应用附带 MIT 许可证。
+          NOTICE
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path(__import__('os').environ['RUNNER_TEMP'])/'prepared-assets'
+          words=json.loads((root/'data/words.json').read_text())
+          report=json.loads((root/'catalogue_report.json').read_text())
+          assert report['counts']=={'gaokao':502,'cet4':4025,'cet6':1253}
+          assert len(words)==report['entries'] and len({w['id'] for w in words})==len(words)
+          assert all(w['definitions'] and w['phonetic'] for w in words)
+          print(report)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prepared-cet-assets
+          path: ${{ runner.temp }}/prepared-assets/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 9
+
+  render:
+    name: Render ${{ matrix.part }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [us0, us1, us2, us3, us4, us5, uk0, uk1, uk2, uk3, uk4, uk5, zh0, zh1, zh2, zh3, zh4, zh5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-cet-assets
+          path: ${{ runner.temp }}/prepared-assets
+      - name: Prepare fixed voice model
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -q sherpa-onnx==2.0.4 numpy==2.5.5 lameenc==1.8.1
+          model=kokoro-int8-multi-lang-v1_0
+          expected=72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653
+          if [[ '${{ matrix.part }}' == zh* ]]; then
+            model=kokoro-int8-multi-lang-v1_1
+            expected=259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c
+          fi
+          root="$RUNNER_TEMP/model"
+          mkdir -p "$root"
+          curl -fLsS --retry 3 --max-time 300 \
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$model.tar.bz2" \
+            -o "$root/model.tar.bz2"
+          printf '%s  %s\n' "$expected" "$root/model.tar.bz2" | sha256sum -c -
+          mkdir "$root/files"
+          tar xjf "$root/model.tar.bz2" -C "$root/files" --strip-components=1
+          python -u tools/cet_full/render_cet.py '${{ matrix.part }}' \
+            --model "$root/files" \
+            --assets "$RUNNER_TEMP/prepared-assets" \
+            --output "$RUNNER_TEMP/rendered"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: speech-${{ matrix.part }}
+          path: ${{ runner.temp }}/rendered/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  build:
+    name: Build and inspect one APK
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      apk_sha256: ${{ steps.sum.outputs.apk_sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-cet-assets
+          path: ${{ runner.temp }}/prepared-assets
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: speech-*
+          path: ${{ runner.temp }}/speech
+          merge-multiple: true
+      - name: Fetch tested letter banks and English runtime model
+        uses: actions/download-artifact@v4
+        with:
+          pattern: clear-*
+          run-id: '50024418680'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/clear
+          merge-multiple: true
+      - name: Assemble the complete offline source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/complete-app"
+          bash tools/voice_hybrid/prepare.sh "$target"
+          assets="$target/app/src/main/assets"
+          rm -rf "$assets/audio" "$assets/data/words.json" "$assets/audio_manifest.json" "$assets/offline_voice/plans.json"
+          cp -a "$RUNNER_TEMP/prepared-assets/." "$assets/"
+          cp -a "$RUNNER_TEMP/speech/audio" "$assets/"
+          mkdir -p "$assets/english_voice"
+          find "$RUNNER_TEMP/clear" -type f -path '*/english_voice/*' -exec cp {} "$assets/english_voice/" \;
+          find "$RUNNER_TEMP/clear" -type f -name 'letters-*.wrlb' -exec cp {} "$assets/offline_voice/" \;
+          test -s "$assets/english_voice/model.int8.onnx"
+          for sid in 3 16 21 26; do test -s "$assets/offline_voice/letters-$sid.wrlb"; done
+          python tools/cet_full/check_complete.py "$assets"
+          gradle --no-daemon -p "$target" testDebugUnitTest assembleDebug
+          mkdir -p "$RUNNER_TEMP/final"
+          cp "$target/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/final/WordRecall.apk"
+      - name: Verify signature, alignment, and packaged counts
+        id: sum
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/final/WordRecall.apk"
+          tools="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          python tools/cet_full/check_complete.py "$apk"
+          sha256sum "$apk" | tee "$RUNNER_TEMP/final/SHA256SUMS"
+          echo "apk_sha256=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-complete-apk
+          path: ${{ runner.temp }}/final/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  android:
+    name: Android ${{ matrix.api }} offline acceptance
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 35
+            sdk: '35'
+            variant: default
+          - api: 36
+            sdk: '36'
+            variant: default
+          - api: 37
+            sdk: '37.0'
+            variant: google_apis
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools emulator cmdline-tools;latest'
+      - name: Install emulator image
+        run: sdkmanager --install 'system-images;android-${{ matrix.sdk }};${{ matrix.variant }};x86_64'
+      - uses: actions/download-artifact@v4
+        with:
+          name: WordRecall-complete-apk
+          path: ${{ runner.temp }}/final
+      - name: Test the identical APK offline
+        env:
+          WORDRECALL_API: ${{ matrix.api }}
+          WORDRECALL_SDK: ${{ matrix.sdk }}
+          WORDRECALL_VARIANT: ${{ matrix.variant }}
+          EXACT_SHA256: ${{ needs.build.outputs.apk_sha256 }}
+        run: |
+          cd "$RUNNER_TEMP/final"
+          printf '%s  WordRecall.apk\n' "$EXACT_SHA256" | sha256sum -c -
+          cd "$GITHUB_WORKSPACE"
+          bash tools/cet_full/android_acceptance.sh "$RUNNER_TEMP/final/WordRecall.apk"
+
+  report:
+    name: Confirm complete tested APK
+    needs: [build, android]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          test '${{ needs.android.result }}' = success
+          echo 'Complete CET APK passed Android 15, 16, and 17 offline acceptance.' >> "$GITHUB_STEP_SUMMARY"

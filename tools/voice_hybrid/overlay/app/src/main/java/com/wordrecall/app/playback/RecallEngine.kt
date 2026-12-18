@@ -18,7 +18,7 @@ enum class PlaybackStage(val label: String) {
 
 internal fun eligibleVocabulary(
     words: List<WordEntry>, category: String, mastered: Set<String>, exposed: Set<String>, newOnly: Boolean,
-): List<WordEntry> = words.filter { it.category == category && it.id !in mastered && (!newOnly || it.id !in exposed) }
+): List<WordEntry> = words.filter { category in it.levels && it.id !in mastered && (!newOnly || it.id !in exposed) }
 
 internal fun chooseVocabulary(
     available: List<WordEntry>, count: Int, shuffle: Boolean, random: Random = Random.Default,

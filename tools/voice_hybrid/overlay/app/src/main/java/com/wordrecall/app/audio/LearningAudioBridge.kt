@@ -64,10 +64,10 @@ class LearningAudioBridge(
         }, Executor { command -> main.post(command) })
     }
 
-    fun load(queue: List<ScheduledWord>, engine: RecallEngine, accent: Accent, recallMillis: Long, queueIndex: Int, stepIndex: Int, play: Boolean, restore: Boolean = false) {
+    fun load(queue: List<ScheduledWord>, engine: RecallEngine, accent: Accent, recallMillis: Long, queueIndex: Int, stepIndex: Int, play: Boolean, restore: Boolean = false, profile: VoiceProfile = VoiceProfile()) {
         val stepLists = queue.map(engine::stepsFor)
         val key = buildString {
-            append(accent.name).append(':').append(recallMillis).append(':')
+            append(profile.key).append(':').append(accent.name).append(':').append(recallMillis).append(':')
             queue.forEach { append(it.word.id).append('@').append(it.dueCycle).append(';') }
             stepLists.forEach { steps ->
                 append('|')
@@ -91,11 +91,11 @@ class LearningAudioBridge(
                 if (path == null) {
                     stop()
                     onPaused(true)
-                    onMissingAsset("${word.word} · ${step.kind.name}")
+                    onMissingAsset(word.word)
                     return
                 }
                 if (q == queueIndex && s == stepIndex) start = items.size
-                val asset = catalog.uriFor(path) ?: return
+                val asset = catalog.uriFor(path, profile) ?: run { onPaused(true); onMissingAsset(word.word); return }
                 items += MediaItem.Builder().setUri(asset)
                     .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(asset).build())
                     .setMediaId("$id/$q/$s")

@@ -34,6 +34,14 @@ class LearningPlaybackService : MediaSessionService() {
             addListener(object : Player.Listener {
                 private var lastExposure: String? = null
 
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    val kind = mediaItem?.mediaMetadata?.extras?.getString(STEP_KIND_KEY)
+                    val prefs = getSharedPreferences("playback_options", 0)
+                    val rate = if (kind in setOf("SPELLING", "RECALL", "BREATH")) 1f
+                        else prefs.getInt("voice_rate",100).coerceIn(80,120) / 100f
+                    this@LearningPlaybackService.player?.setPlaybackSpeed(rate)
+                }
+
                 override fun onPlayerError(error: PlaybackException) {
                     if (debug) Log.e("WordRecallPlayback", "Local audio playback failed: ${error.errorCodeName}", error)
                 }

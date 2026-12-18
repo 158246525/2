@@ -9,6 +9,7 @@ data class WordEntry(
     val word: String,
     val phonetic: String,
     val category: String,
+    val levels: Set<String> = setOf(category),
     val definitions: List<Definition>,
     val examples: List<Example>,
     val followAlongGloss: String = definitions.firstOrNull()?.meaning.orEmpty().trim(),
@@ -33,10 +34,13 @@ object WordCatalog {
                 val defs = o.optJSONArray("definitions") ?: JSONArray()
                 val examples = o.optJSONArray("quotes") ?: JSONArray()
                 add(WordEntry(
-                    id = spelling.trim().lowercase().replace(Regex("[^a-z0-9]+"), "-"),
+                    id = o.optString("id").ifBlank { spelling.trim().lowercase().replace(Regex("[^a-z0-9]+"), "-") },
                     word = spelling,
                     phonetic = o.optString("phonetic"),
                     category = o.optString("category"),
+                    levels = o.optJSONArray("levels")?.let { source ->
+                        (0 until source.length()).mapNotNull { n -> source.optString(n).takeIf(String::isNotBlank) }.toSet()
+                    }.orEmpty().ifEmpty { setOf(o.optString("category")) },
                     definitions = (0 until defs.length()).map { n -> defs.getJSONObject(n).let { Definition(it.optString("pos"), it.optString("meaning")) } },
                     examples = (0 until examples.length()).mapNotNull { n ->
                         val e = examples.getJSONObject(n)
