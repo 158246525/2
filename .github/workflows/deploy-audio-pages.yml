@@ -1,4 +1,5 @@
 name: Deploy versioned online audio
+# Pages is enabled once; each run publishes the immutable audio-r24 directory.
 
 on:
   push:
