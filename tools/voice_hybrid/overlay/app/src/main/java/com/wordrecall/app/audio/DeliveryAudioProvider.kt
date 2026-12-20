@@ -61,7 +61,6 @@ class DeliveryAudioProvider : ContentProvider() {
             val base = java.net.URI(config.getString("baseUrl"))
             require(base.scheme == "https" && !base.host.isNullOrBlank() && base.userInfo == null && base.query == null && base.fragment == null)
             require(config.getString("revision").matches(Regex("[a-zA-Z0-9_-]{1,80}")))
-            require(config.getJSONObject("files").length() > 0)
             config
         }.getOrNull()
         fun available(context: Context) = configuration(context) != null
@@ -71,7 +70,7 @@ class DeliveryAudioProvider : ContentProvider() {
             return (fallback.scheme == "asset" && fallback.authority.isNullOrEmpty() && fallback.query == null && fallback.fragment == null && route.matches(pathFromFallback(fallback))) || SyntheticSpeechProvider.accepts(context, fallback)
         }
         fun wrap(context: Context, path: String, fallback: Uri, gap: Int): Uri {
-            val remote = if (path.endsWith("/spelling.mp3")) path.removeSuffix(".mp3") + "_g$gap.mp3" else path
+            val remote = path
             return Uri.Builder().scheme("content").authority("${context.packageName}.delivery")
                 .path(remote).appendQueryParameter("fallback", fallback.toString()).build()
         }
@@ -92,7 +91,7 @@ class DeliveryAudioProvider : ContentProvider() {
         }.getOrDefault(false)
         private fun download(context: Context, config: JSONObject, path: String): File? {
             if (!route.matches(path)) return null
-            val expected = config.getJSONObject("files").optString(path)
+            val expected = files(context, config).optString(path)
             if (!expected.matches(Regex("[0-9a-f]{64}"))) return null
             val target = cacheFile(context, config, path)
             val temp = File(target.parentFile, target.name + ".part")
@@ -124,6 +123,29 @@ class DeliveryAudioProvider : ContentProvider() {
                 for (f in old) if (size > 256L * 1024 * 1024 && f != target) { val n = f.length(); if (f.delete()) size -= n }
                 target
             } catch (_: Exception) { null } finally { connection?.disconnect(); temp.delete() }
+        }
+        private fun files(context: Context, config: JSONObject): JSONObject {
+            val bundled = config.getJSONObject("files")
+            if (bundled.length() > 0) return bundled
+            val revision = config.getString("revision")
+            val saved = File(context.filesDir, "online-audio-$revision.json")
+            fun parse(file: File) = JSONObject(file.readText()).getJSONObject("files")
+            runCatching { if (saved.isFile) return parse(saved) }
+            var connection: HttpURLConnection? = null
+            return try {
+                connection = URL(config.getString("baseUrl").trimEnd('/') + "/$revision/manifest.json").openConnection() as HttpURLConnection
+                connection.connectTimeout = 3000
+                connection.readTimeout = 5000
+                connection.instanceFollowRedirects = false
+                require(connection.responseCode == 200 && connection.contentLengthLong <= 3L * 1024 * 1024)
+                val bytes = connection.inputStream.use { it.readNBytes(3 * 1024 * 1024 + 1) }
+                require(bytes.size <= 3 * 1024 * 1024)
+                val root = JSONObject(bytes.toString(Charsets.UTF_8))
+                val result = root.getJSONObject("files")
+                require(result.length() > 0)
+                saved.writeBytes(bytes)
+                result
+            } finally { connection?.disconnect() }
         }
         /** Called with only the next few items, never downloads the whole queue on launch. */
         fun prefetch(context: Context, uris: List<Uri>) {
