@@ -54,6 +54,8 @@ jobs:
           PY
           printf '%s\n' '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>高频英语音频服务</title><body><h1>高频英语音频服务</h1><p>为应用提供美式、英式和中文学习音频。</p></body></html>' > "$site/index.html"
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/site
