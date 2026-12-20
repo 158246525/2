@@ -21,7 +21,7 @@ jobs:
           name: WordRecall-complete-apk
           path: input
           repository: 158246525/2
-          run-id: 50240407153
+          run-id: 50607170721
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Split without changing the APK
         shell: bash
