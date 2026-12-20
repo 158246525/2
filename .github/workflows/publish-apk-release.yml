@@ -1,0 +1,51 @@
+name: Publish complete APK release
+
+on:
+  push:
+    branches: [wordrecall-light]
+    paths:
+      - .github/workflows/publish-apk-release.yml
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download tested complete APK
+        uses: actions/download-artifact@v4
+        with:
+          name: WordRecall-complete-apk
+          path: input
+          repository: 158246525/2
+          run-id: 50607170721
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify exact tested APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find input -type f -name 'WordRecall.apk' -print -quit)"
+          test -n "$apk"
+          test "$(stat -c '%s' "$apk")" = "827299888"
+          test "$(sha256sum "$apk" | awk '{print $1}')" = "f962452c3bb1882055f556bd162d593df91c5ad2b43362706136f023afe0b08c"
+          cp "$apk" WordRecall.apk
+          printf '%s  %s\n' "f962452c3bb1882055f556bd162d593df91c5ad2b43362706136f023afe0b08c" "WordRecall.apk" > WordRecall.apk.sha256
+      - name: Publish single installable APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="wordrecall-complete-v1"
+          if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$tag" WordRecall.apk WordRecall.apk.sha256 --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "$tag" WordRecall.apk WordRecall.apk.sha256 \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "WordRecall 完整版 APK" \
+              --notes "已通过完整构建与 Android API 35、36、37 验收。包含完整离线资源，并支持在线音频缓存。"
+          fi
