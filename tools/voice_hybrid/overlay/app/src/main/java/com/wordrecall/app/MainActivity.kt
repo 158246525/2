@@ -638,7 +638,8 @@ private fun LearningApp(words: List<WordEntry>) {
                                                                         essayPlayingId = essay.id
                                                                         essayStatus = if (prepared.spelled.isEmpty()) "" else
                                                                             "词典未收录的词将逐字母读出：" + prepared.spelled.take(4).joinToString("、")
-                                                                        audioBridge.playEssay(prepared, essay.title, start) { selectedSentence = it }
+                                                                        audioBridge.playEssay(prepared, essay.title, start,
+                                                                            onSentence = { selectedSentence = it })
                                                                     }
                                                                 }.onFailure {
                                                                     essayStatus = it.message ?: "作文暂时无法朗读。"
