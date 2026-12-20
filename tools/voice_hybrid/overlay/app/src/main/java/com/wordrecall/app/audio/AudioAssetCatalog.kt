@@ -24,7 +24,14 @@ class AudioAssetCatalog(private val context: Context) {
         context.assets.open("offline_voice/plans.json").bufferedReader().use { JSONObject(it.readText()).getJSONObject("entries") }
     }
 
-    fun uriFor(path: String, profile: VoiceProfile = VoiceProfile()): android.net.Uri? =
+    fun uriFor(path: String, profile: VoiceProfile = VoiceProfile()): android.net.Uri? {
+        val fallback = localUriFor(path, profile) ?: return null
+        val mode = context.getSharedPreferences("playback_options", 0).getString("delivery_mode", "offline")
+        return if (mode != "offline" && !path.startsWith("pauses/") && DeliveryAudioProvider.available(context))
+            DeliveryAudioProvider.wrap(context, path, fallback, profile.gapMs) else fallback
+    }
+
+    private fun localUriFor(path: String, profile: VoiceProfile): android.net.Uri? =
         if (path.startsWith("pauses/")) android.net.Uri.parse("asset:///$path")
         else if (profile.useBank(path) && assetExists(path)) android.net.Uri.parse("asset:///$path")
         else if (plans.has(path)) SyntheticSpeechProvider.uriFor(context, profile.mark(path))

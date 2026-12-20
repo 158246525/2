@@ -13,6 +13,7 @@ import android.content.pm.ApplicationInfo
 import android.util.Log
 import com.wordrecall.app.data.LearningProgressStore
 import com.wordrecall.app.audio.SyntheticSpeechProvider
+import com.wordrecall.app.audio.DeliveryAudioProvider
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
@@ -35,6 +36,11 @@ class LearningPlaybackService : MediaSessionService() {
                 private var lastExposure: String? = null
 
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    this@LearningPlaybackService.player?.let { active ->
+                        val next = (active.currentMediaItemIndex + 1 until minOf(active.mediaItemCount, active.currentMediaItemIndex + 7))
+                            .mapNotNull { active.getMediaItemAt(it).requestMetadata.mediaUri }
+                        DeliveryAudioProvider.prefetch(this@LearningPlaybackService, next)
+                    }
                     val kind = mediaItem?.mediaMetadata?.extras?.getString(STEP_KIND_KEY)
                     val prefs = getSharedPreferences("playback_options", 0)
                     val rate = if (kind in setOf("SPELLING", "RECALL", "BREATH")) 1f
@@ -86,7 +92,7 @@ class LearningPlaybackService : MediaSessionService() {
                 val resolved = ArrayList<MediaItem>(mediaItems.size)
                 for (item in mediaItems) {
                     val asset = item.requestMetadata.mediaUri
-                    if (asset == null || (!LOCAL_AUDIO.matches(asset.toString()) && !SyntheticSpeechProvider.accepts(this@LearningPlaybackService, asset))) {
+                    if (asset == null || (!LOCAL_AUDIO.matches(asset.toString()) && !SyntheticSpeechProvider.accepts(this@LearningPlaybackService, asset) && !DeliveryAudioProvider.accepts(this@LearningPlaybackService, asset))) {
                         return Futures.immediateFailedFuture(IllegalArgumentException("Expected a bundled MP3"))
                     }
                     resolved += item.buildUpon().setUri(asset).build()

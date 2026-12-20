@@ -78,7 +78,10 @@ private fun LearningApp(words: List<WordEntry>) {
     var category by remember { mutableStateOf(
         playbackPrefs.getString("category", "cet4").takeIf { it in setOf("gaokao", "cet4", "cet6") } ?: "cet4"
     ) }
-    // The approved English voices are fixed per accent so word, spelling and sentence never drift.
+    val onlineReady = remember(context) { com.wordrecall.app.audio.DeliveryAudioProvider.available(context) }
+    var deliveryMode by remember { mutableStateOf(playbackPrefs.getString("delivery_mode", "offline") ?: "offline") }
+    var mobileAudio by remember { mutableStateOf(playbackPrefs.getBoolean("audio_mobile_data", false)) }
+    // Candidate voices stay consistent across words, spelling and sentences.
     val englishVoice = false
     var mandarinVoice by remember { mutableStateOf(playbackPrefs.getBoolean("alternate_mandarin", false)) }
     var spellingGap by remember { mutableIntStateOf(
@@ -294,7 +297,7 @@ private fun LearningApp(words: List<WordEntry>) {
     Surface(Modifier.fillMaxSize(), color = Night) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("全离线高频英语学习", color = Mint, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("高频英语学习", color = Mint, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 when (tab) {
                     "开始学习" -> Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -681,6 +684,24 @@ private fun LearningApp(words: List<WordEntry>) {
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("发音与播放", color = BodyText, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                                Text("音频模式", color = BodyText, fontSize = 18.sp)
+                                val deliveryLabels = mapOf("离线" to "offline", "在线" to "online", "自动" to "auto")
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    deliveryLabels.forEach { (label, value) ->
+                                        OutlinedButton(enabled = value == "offline" || onlineReady, onClick = {
+                                            deliveryMode = value
+                                            playbackPrefs.edit().putString("delivery_mode", value).apply()
+                                        }) { Text(if (deliveryMode == value) "✓ $label" else label) }
+                                    }
+                                }
+                                Text(if (onlineReady) "在线：按需下载；自动：缓存优先，未缓存时使用内置音频。切换从下一轮学习生效。" else "在线音源尚未配置，目前使用内置离线音频。", color = Muted, fontSize = 16.sp)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("允许移动网络下载音频", Modifier.weight(1f), color = BodyText, fontSize = 17.sp)
+                                    Switch(checked = mobileAudio, enabled = onlineReady, onCheckedChange = {
+                                        mobileAudio = it
+                                        playbackPrefs.edit().putBoolean("audio_mobile_data", it).apply()
+                                    })
+                                }
                                 Text("英文音色：美式自然音 / 英式自然音", color = BodyText, fontSize = 17.sp)
                                 Text("中文音色", color = BodyText, fontSize = 17.sp)
                                 Choices(listOf("自然女声", "明亮女声"), if (mandarinVoice) "明亮女声" else "自然女声") {
