@@ -12,14 +12,12 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.wordrecall.app.playback.Accent
-import com.wordrecall.app.playback.RecallEngine
-import com.wordrecall.app.playback.ScheduledWord
-import com.wordrecall.app.playback.StepKind
+import com.wordrecall.app.StudyOptions
+import com.wordrecall.app.playback.*
 import com.wordrecall.app.service.LearningPlaybackService
 import java.util.concurrent.Executor
 
-/** The service owns the complete playlist; the Activity only observes it and sends controls. */
+/** One owner for learning, previews, sentences and essays. A new request invalidates all old work. */
 class LearningAudioBridge(
     context: Context,
     private val catalog: AudioAssetCatalog,
@@ -29,33 +27,36 @@ class LearningAudioBridge(
     private val onPaused: (Boolean) -> Unit,
     private val onFinished: () -> Unit,
 ) {
+    private val app = context.applicationContext
     private var controller: MediaController? = null
     private var pending: ((MediaController) -> Unit)? = null
     private var signature: String? = null
     private var essayPosition: ((Int) -> Unit)? = null
     private var clipFinished: (() -> Unit)? = null
+    private val requests = LatestPlaybackRequest()
     private var released = false
+    private var preview = false
     private val main = Handler(Looper.getMainLooper())
-    private val token = SessionToken(context.applicationContext, ComponentName(context, LearningPlaybackService::class.java))
-    private val future = MediaController.Builder(context.applicationContext, token).buildAsync()
+    private val future = MediaController.Builder(app, SessionToken(app,
+        ComponentName(app, LearningPlaybackService::class.java))).buildAsync()
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             if (signature == null || player.currentMediaItem?.mediaId?.startsWith("$signature/") != true) return
             if (events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) && player.playbackState == Player.STATE_ENDED) {
-                val clipDone = clipFinished
+                val done = clipFinished
                 stop()
-                if (clipDone != null) clipDone() else onFinished()
+                if (done != null) done() else onFinished()
                 return
             }
             if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) || events.contains(Player.EVENT_POSITION_DISCONTINUITY)) position(player)
             if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED)) onPaused(!player.playWhenReady)
         }
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            if (signature == null) return
             onPaused(true)
             this@LearningAudioBridge.onPlayerError(error.errorCodeName)
         }
     }
-
     init {
         future.addListener({
             if (!released) runCatching { future.get() }.onSuccess { player ->
@@ -63,104 +64,129 @@ class LearningAudioBridge(
                 player.addListener(listener)
                 pending?.also { pending = null; it(player) }
             }.onFailure { onPlayerError(it.message ?: "无法连接后台播放服务") }
-        }, Executor { command -> main.post(command) })
+        }, Executor { main.post(it) })
     }
 
-    fun load(queue: List<ScheduledWord>, engine: RecallEngine, accent: Accent, recallMillis: Long, queueIndex: Int, stepIndex: Int, play: Boolean, restore: Boolean = false, profile: VoiceProfile = VoiceProfile()) {
-        val stepLists = queue.map(engine::stepsFor)
-        val key = buildString {
-            append(profile.key).append(':').append(accent.name).append(':').append(recallMillis).append(':')
-            queue.forEach { append(it.word.id).append('@').append(it.dueCycle).append(';') }
-            stepLists.forEach { steps ->
-                append('|')
-                steps.forEach { append(it.kind.name).append('@').append(it.ordinal).append('@').append(it.exampleIndex).append(';') }
-            }
-        }
-        val id = java.security.MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(java.util.Locale.ROOT, it.toInt() and 255) }
-        val paths = mutableMapOf<Triple<String, StepKind, Int>, String?>()
-        var start = -1
+    /** Call before asynchronous preparation, so the current sound stops at the tap. */
+    fun beginRequest(): Long {
+        val token = requests.begin()
+        pending = null
+        signature = null
+        essayPosition = null
+        clipFinished = null
+        preview = false
+        controller?.let { it.pause(); it.stop(); it.clearMediaItems() }
+        return token
+    }
+    fun isCurrent(token: Long) = !released && requests.isCurrent(token)
+
+    private fun submit(token: Long, action: (MediaController) -> Unit) {
+        if (!isCurrent(token)) return
+        val guarded: (MediaController) -> Unit = { if (isCurrent(token)) action(it) }
+        controller?.let(guarded) ?: run { pending = guarded }
+    }
+    private fun item(id: String, uri: Uri, title: String, kind: StepKind? = null, wordId: String? = null): MediaItem =
+        MediaItem.Builder().setUri(uri)
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
+            .setMediaId(id).setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist("高频英语学习")
+                .setExtras(Bundle().apply {
+                    kind?.let { putString(LearningPlaybackService.STEP_KIND_KEY, it.name) }
+                    wordId?.let { putString(LearningPlaybackService.WORD_ID_KEY, it) }
+                    putBoolean("silent", uri.pathSegments.firstOrNull() == "pause" || uri.pathSegments.firstOrNull() == "pauses")
+                }).build()).build()
+
+    fun load(queue: List<ScheduledWord>, engine: RecallEngine, accent: Accent, recallMillis: Long,
+        queueIndex: Int, stepIndex: Int, play: Boolean, restore: Boolean = false, profile: VoiceProfile = VoiceProfile()) {
+        if (queueIndex !in queue.indices) return
+        val token = beginRequest()
+        val id = "queue-$token"
+        val options = StudyOptions.read(app.getSharedPreferences("playback_options", 0))
         val items = ArrayList<MediaItem>()
-        for ((q, scheduled) in queue.withIndex()) {
-            val word = scheduled.word
-            for ((s, step) in stepLists[q].withIndex()) {
-                val path = if (step.kind == StepKind.RECALL || step.kind == StepKind.BREATH) {
-                    "pauses/recall-${if (step.kind == StepKind.BREATH) 1000 else recallMillis}.mp3"
-                } else {
-                    val k = Triple(word.id, step.kind, if (step.kind in setOf(StepKind.EXAMPLE, StepKind.TRANSLATION)) step.exampleIndex else 0)
-                    if (!paths.containsKey(k)) paths[k] = catalog.pathFor(word, step, accent)
-                    paths[k]
+        var start = -1
+        try {
+            for ((q, scheduled) in queue.withIndex()) {
+                if (!options.autoPlay && q != queueIndex) continue
+                val steps = engine.stepsFor(scheduled)
+                for ((s, step) in steps.withIndex()) {
+                    if (q == queueIndex && s == stepIndex.coerceIn(0, steps.lastIndex)) start = items.size
+                    val uris = if (step.kind in setOf(StepKind.RECALL, StepKind.BREATH))
+                        listOf(catalog.silence(if (step.kind == StepKind.BREATH) 1000 else recallMillis.toInt()))
+                    else catalog.partsFor(scheduled.word, step, accent, profile, options)
+                    uris.forEachIndexed { part, uri ->
+                        items += item("$id/$q/$s/$part", uri, scheduled.word.word, step.kind, scheduled.word.id)
+                    }
                 }
-                if (path == null) {
-                    stop()
-                    onPaused(true)
-                    onMissingAsset(word.word)
-                    return
-                }
-                if (q == queueIndex && s == stepIndex) start = items.size
-                val asset = catalog.uriFor(path, profile) ?: run { onPaused(true); onMissingAsset(word.word); return }
-                items += MediaItem.Builder().setUri(asset)
-                    .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(asset).build())
-                    .setMediaId("$id/$q/$s")
-                    .setMediaMetadata(MediaMetadata.Builder().setTitle(word.word).setArtist("高频英语记忆")
-                        .setExtras(Bundle().apply {
-                            putString(LearningPlaybackService.WORD_ID_KEY, word.id)
-                            putString(LearningPlaybackService.STEP_KIND_KEY, step.kind.name)
-                        }).build())
-                    .build()
+                if (options.wordGap > 0 && steps.isNotEmpty())
+                    items += item("$id/$q/${steps.lastIndex}/gap", catalog.silence(options.wordGap),
+                        scheduled.word.word, StepKind.BREATH)
             }
+        } catch (error: Exception) {
+            if (isCurrent(token)) { onPaused(true); onMissingAsset(error.message ?: queue[queueIndex].word.word) }
+            return
         }
         if (start !in items.indices) return
-        val action: (MediaController) -> Unit = { player ->
+        submit(token) { player ->
             signature = id
-            essayPosition = null
-            clipFinished = null
-            if (restore && player.currentMediaItem?.mediaId?.startsWith("$id/") == true && player.playbackState != Player.STATE_ENDED) {
-                position(player)
-                onPaused(!player.playWhenReady)
-            } else {
-                player.playWhenReady = play
-                player.setMediaItems(items, start, C.TIME_UNSET)
-                player.prepare()
-                onPaused(!play)
-            }
+            preview = false
+            clipFinished = if (!options.autoPlay) ({ onPaused(true) }) else null
+            player.setMediaItems(items, start, C.TIME_UNSET)
+            player.prepare()
+            player.playWhenReady = play
+            onPaused(!play)
         }
-        controller?.let(action) ?: run { pending = action }
+    }
+
+    fun playWord(word: com.wordrecall.app.data.WordEntry, kind: StepKind, accent: Accent,
+        profile: VoiceProfile, group: Int? = null, finished: () -> Unit = {}) {
+        val token = beginRequest()
+        val options = StudyOptions.read(app.getSharedPreferences("playback_options", 0))
+        runCatching {
+            val step = PlaybackStep(kind)
+            val uris = catalog.partsFor(word, step, accent, profile, options, group).toMutableList()
+            if (kind == StepKind.SPELLING && options.spellWhole) {
+                uris += catalog.silence(160)
+                uris += catalog.partsFor(word, PlaybackStep(StepKind.WORD), accent, profile, options)
+            }
+            val id = "preview-$token"
+            val items = uris.mapIndexed { index, uri ->
+                val actualKind = if (kind == StepKind.SPELLING && options.spellWhole && index == uris.lastIndex) StepKind.WORD else kind
+                item("$id/0/0/$index", uri, word.word, actualKind)
+            }
+            submit(token) { player ->
+                signature = id; preview = true; clipFinished = { onPaused(true); finished() }
+                player.setMediaItems(items)
+                player.prepare(); player.play()
+                onPaused(false)
+            }
+        }.onFailure { if (isCurrent(token)) { onPaused(true); onPlayerError(it.message ?: "暂时无法点读") } }
     }
 
     internal fun playEssay(plan: EssaySpeechCatalog.Prepared, title: String, start: Int,
-        onSentence: (Int) -> Unit, onClipFinished: (() -> Unit)? = null) {
-        if (start !in plan.uris.indices) return
-        val id = "essay-" + plan.key
-        val items = plan.uris.mapIndexed { i, uri ->
-            MediaItem.Builder().setUri(uri)
-                .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
-                .setMediaId("$id/$i/0")
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist("作文离线朗读").build())
-                .build()
-        }
-        val action: (MediaController) -> Unit = { player ->
-            signature = id
-            essayPosition = onSentence
-            clipFinished = onClipFinished
-            player.playWhenReady = true
+        onSentence: (Int) -> Unit, onClipFinished: (() -> Unit)? = null, request: Long? = null) {
+        val token = request ?: beginRequest()
+        if (!isCurrent(token) || start !in plan.uris.indices) return
+        val id = "essay-$token"
+        val items = plan.uris.mapIndexed { i, uri -> item("$id/$i/0/0", uri, title, StepKind.EXAMPLE) }
+        submit(token) { player ->
+            signature = id; preview = true; essayPosition = onSentence
+            clipFinished = { onPaused(true); onClipFinished?.invoke() }
             player.setMediaItems(items, start, C.TIME_UNSET)
-            player.prepare()
+            player.prepare(); player.play()
             onPaused(false)
         }
-        controller?.let(action) ?: run { pending = action }
     }
-
     private fun position(player: Player) {
-        val id = player.currentMediaItem?.mediaId?.split('/') ?: return
-        val q = id.getOrNull(1)?.toIntOrNull() ?: return
-        val s = id.getOrNull(2)?.toIntOrNull() ?: return
-        essayPosition?.let { it(q) } ?: onPosition(q, s)
+        val cursor = player.currentMediaItem?.mediaId?.split('/') ?: return
+        val q = cursor.getOrNull(1)?.toIntOrNull() ?: return
+        val s = cursor.getOrNull(2)?.toIntOrNull() ?: return
+        if (essayPosition != null) essayPosition?.invoke(q) else if (!preview) onPosition(q, s)
     }
-
     fun seek(wordIndex: Int, stepIndex: Int, play: Boolean): Boolean {
+        if (preview) { stop(); return false }
         val player = controller ?: return false
+        val prefix = "$signature/$wordIndex/$stepIndex/"
         for (i in 0 until player.mediaItemCount) {
-            if (player.getMediaItemAt(i).mediaId == "$signature/$wordIndex/$stepIndex") {
+            if (player.getMediaItemAt(i).mediaId.startsWith(prefix)) {
                 player.seekTo(i, 0)
                 if (player.playbackState == Player.STATE_IDLE) player.prepare()
                 player.playWhenReady = play
@@ -169,27 +195,18 @@ class LearningAudioBridge(
         }
         return false
     }
-
-    fun pause() { controller?.pause() }
+    fun pause() { pending = null; controller?.pause(); onPaused(true) }
     fun resume(): Boolean {
+        if (preview) { stop(); return false }
         val player = controller ?: return false
-        if (player.currentMediaItem == null) return false
+        if (player.currentMediaItem == null || player.playbackState == Player.STATE_ENDED) return false
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
         player.play()
         return true
     }
-
-    fun stop() {
-        pending = null
-        signature = null
-        essayPosition = null
-        clipFinished = null
-        controller?.let { it.pause(); it.stop(); it.clearMediaItems() }
-    }
-
+    fun stop() { beginRequest() }
     fun release() {
-        released = true
-        pending = null
+        released = true; requests.begin(); pending = null
         controller?.removeListener(listener)
         MediaController.releaseFuture(future)
         controller = null

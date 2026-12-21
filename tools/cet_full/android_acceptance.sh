@@ -119,4 +119,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb logcat -d -b crash > "$tmp/crash.log"
 ! grep -q "Process: $package" "$tmp/crash.log"
+if [[ "${WORDRECALL_DIY_TEST:-0}" == 1 ]]; then
+  python3 tools/learning_diy/ui_acceptance.py
+fi
 echo "Passed Android $api offline launch, complete Chinese controls, bundled word audio, adjustable spelling audio, and screen-off progression."

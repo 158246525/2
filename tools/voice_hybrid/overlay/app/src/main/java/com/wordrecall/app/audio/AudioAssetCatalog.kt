@@ -6,6 +6,7 @@ import com.wordrecall.app.playback.Accent
 import com.wordrecall.app.playback.PlaybackStep
 import com.wordrecall.app.playback.StepKind
 import org.json.JSONObject
+import com.wordrecall.app.StudyOptions
 
 /** Resolves only packaged audio. Missing assets are reported, never replaced with device TTS/network audio. */
 class AudioAssetCatalog(private val context: Context) {
@@ -21,13 +22,17 @@ class AudioAssetCatalog(private val context: Context) {
     fun manifestStatus(): String = root.optString("status", "unknown")
 
     private val plans by lazy {
-        context.assets.open("offline_voice/plans.json").bufferedReader().use { JSONObject(it.readText()).getJSONObject("entries") }
+        context.assets.open("offline_voice/plans.json").bufferedReader().use { JSONObject(it.readText()).getJSONObject("entries") }.also { all ->
+            val extra = context.assets.open("offline_voice/grouped_plans.json").bufferedReader().use { JSONObject(it.readText()) }
+            extra.keys().forEach { key -> all.put(key, extra.getJSONObject(key)) }
+        }
     }
 
     fun uriFor(path: String, profile: VoiceProfile = VoiceProfile()): android.net.Uri? {
+        if (path.startsWith("silence/")) return silence(path.removePrefix("silence/").toInt())
         val fallback = localUriFor(path, profile) ?: return null
         val mode = context.getSharedPreferences("playback_options", 0).getString("delivery_mode", "offline")
-        return if (mode != "offline" && !path.startsWith("pauses/") && DeliveryAudioProvider.available(context))
+        return if (mode != "offline" && !path.startsWith("pauses/") && !path.endsWith("/spelling.mp3") && !path.contains("/sense_") && !path.contains("/pos-") && DeliveryAudioProvider.available(context))
             DeliveryAudioProvider.wrap(context, path, fallback, profile.gapMs) else fallback
     }
 
@@ -58,6 +63,39 @@ class AudioAssetCatalog(private val context: Context) {
             StepKind.RECALL, StepKind.BREATH -> null // silent media is selected by duration in the playback bridge
         }
         return relative?.takeIf { it.isNotBlank() && it != "null" && exists(it) }
+    }
+
+    private val grouped by lazy {
+        context.assets.open("data/grouped_meanings.json").bufferedReader().use { JSONObject(it.readText()) }
+    }
+
+    fun silence(milliseconds: Int): android.net.Uri = android.net.Uri.Builder().scheme("content")
+        .authority("${context.packageName}.synthetic").appendPath("pause")
+        .appendPath("${milliseconds.coerceIn(0,10000)}.wav").build()
+
+    fun partsFor(word: WordEntry, step: PlaybackStep, accent: Accent, profile: VoiceProfile,
+        options: StudyOptions, groupIndex: Int? = null): List<android.net.Uri> {
+        if (step.kind in setOf(StepKind.MEANING, StepKind.CORE_GLOSS)) {
+            val groups = grouped.optJSONArray(word.id) ?: error("此词缺少分组朗读数据")
+            return buildList {
+                for (i in 0 until groups.length()) {
+                    if (groupIndex != null && groupIndex != i) continue
+                    val group = groups.getJSONObject(i)
+                    add(requireNotNull(uriFor(group.getString("label"), profile)))
+                    if (options.posGap > 0) add(silence(options.posGap))
+                    val senses = group.getJSONArray("senses")
+                    val count = if (options.meaningLimit == 0) senses.length() else minOf(options.meaningLimit, senses.length())
+                    for (n in 0 until count) {
+                        add(requireNotNull(uriFor(senses.getString(n), profile)))
+                        if (n < count - 1 && options.meaningGap > 0) add(silence(options.meaningGap))
+                    }
+                    if (i < groups.length() - 1 && options.groupGap > 0) add(silence(options.groupGap))
+                }
+            }
+        }
+        val voice = if (step.kind == StepKind.SPELLING && options.classroomLetters) Accent.UK else accent
+        val path = pathFor(word, step, voice) ?: error("此词缺少发音数据")
+        return listOf(requireNotNull(uriFor(path, profile)))
     }
 
     fun missingCoreAssets(): Int {

@@ -47,7 +47,7 @@ internal val clearTheme = lightColorScheme(primary = Violet, onPrimary = White, 
 private val posZh = mapOf("n" to "名词", "v" to "动词", "adj" to "形容词", "adv" to "副词",
     "prep" to "介词", "conj" to "连词", "pron" to "代词", "num" to "数词", "int" to "感叹词",
     "abbr" to "缩写", "art" to "冠词", "det" to "限定词", "vt" to "及物动词", "vi" to "不及物动词")
-internal val Definition.chinesePos get() = posZh[partOfSpeech.trim().trimEnd('.')] ?: "释义"
+internal val Definition.chinesePos get() = chinesePartOfSpeech(partOfSpeech)
 internal val MarkedLine.full get() = before + focus + after
 internal val DailyCard.displayType get() = when (category) {
     "哲学" -> "名言警句"
@@ -165,28 +165,44 @@ internal fun SentenceCard(card: DailyCard, saved: Boolean, speaking: Boolean, on
 }
 
 @Composable
-internal fun WordFace(word: WordEntry, onSpeak: () -> Unit, onSpell: () -> Unit, onMeaning: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(Cloud).background(White).padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun WordFace(word: WordEntry, onSpeak: () -> Unit, onSpell: () -> Unit, onMeaning: () -> Unit,
+    options: StudyOptions = StudyOptions(), onGroup: (Int) -> Unit = { onMeaning() }, onCustomize: (() -> Unit)? = null) {
+    val background = when (options.color) {
+        "薄荷" -> Color(0xFFF0FAF5)
+        "暖杏" -> Color(0xFFFFF5E9)
+        "纯白" -> White
+        else -> Color(0xFFF8F5FF)
+    }
+    Column(Modifier.fillMaxWidth().clip(Cloud).background(background).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(options.lineSpacing.dp)) {
         Text(word.word, color = Ink, fontWeight = FontWeight.Bold,
-            fontSize = if (word.word.length > 12) 30.sp else if (word.word.length > 9) 35.sp else 42.sp,
-            lineHeight = 48.sp, textAlign = TextAlign.Center, modifier = Modifier.clickable(onClick = onSpeak))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(word.phonetic, Modifier.weight(1f, fill=false), color = MutedText, fontSize = 20.sp, lineHeight = 26.sp)
-            RoundAction(Icons.Rounded.VolumeUp, "朗读单词", action = onSpeak)
-        }
-        word.definitions.groupBy { it.chinesePos }.forEach { (pos, meanings) ->
-            Row(Modifier.fillMaxWidth().clickable(onClick = onMeaning), verticalAlignment = Alignment.Top) {
-                Text(pos, Modifier.background(Tint, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
-                    color = Violet, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
+            fontSize = (options.fontSize + if (word.word.length > 12) 12 else 20).sp,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().clickable(onClick = onSpeak)
+                .semantics { contentDescription = "点读单词" }.padding(vertical = 8.dp))
+        if (options.showPhonetic) Text(word.phonetic, color = MutedText, fontSize = options.fontSize.sp,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onSpeak).padding(4.dp),
+            textAlign = TextAlign.Center)
+        if (options.showMeaning) word.definitionGroups(options.meaningLimit).forEachIndexed { index, group ->
+            val rowModifier = Modifier.fillMaxWidth().clickable { onGroup(index) }
+                .semantics { contentDescription = "点读" + group.partOfSpeech + "释义" }.padding(vertical = 6.dp)
+            if (options.stacked) Column(rowModifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(group.partOfSpeech, color = Violet, fontWeight = FontWeight.Bold, fontSize = options.fontSize.sp)
+                Text(group.meanings.joinToString("；"), color = Ink, fontSize = options.fontSize.sp,
+                    lineHeight = (options.fontSize + options.lineSpacing).sp)
+            } else Row(rowModifier, verticalAlignment = Alignment.Top) {
+                Text(group.partOfSpeech, Modifier.widthIn(min = 60.dp).background(Tint, RoundedCornerShape(8.dp)).padding(6.dp),
+                    color = Violet, fontSize = (options.fontSize - 2).sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.width(10.dp))
-                Text(meanings.map { it.meaning }.distinct().joinToString("；"), Modifier.weight(1f),
-                    fontSize = 19.sp, lineHeight = 28.sp, color = Ink)
+                Text(group.meanings.joinToString("；"), Modifier.weight(1f), fontSize = options.fontSize.sp,
+                    lineHeight = (options.fontSize + options.lineSpacing).sp, color = Ink)
             }
+            if (index < word.definitionGroups(options.meaningLimit).lastIndex) HorizontalDivider(color = Tint)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = onSpell) { Text("逐字母拼写", fontSize = 16.sp) }
-            TextButton(onClick = onMeaning) { Text("朗读释义", fontSize = 16.sp) }
+            TextButton(onClick = onSpeak) { Text("发音", fontSize = 17.sp) }
+            TextButton(onClick = onSpell) { Text("拼写", fontSize = 17.sp) }
+            TextButton(onClick = onMeaning) { Text("释义", fontSize = 17.sp) }
+            if (onCustomize != null) TextButton(onClick = onCustomize) { Text("自定义", fontSize = 17.sp) }
         }
     }
 }

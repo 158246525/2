@@ -1,0 +1,190 @@
+name: HTML learning rules and complete APK
+on:
+  push:
+    branches: [wordrecall-html-diy]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: html-diy-build
+  cancel-in-progress: true
+jobs:
+  check-code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+      - run: |
+          bash tools/learning_diy/assemble_source.sh "$RUNNER_TEMP/code"
+          gradle --no-daemon -p "$RUNNER_TEMP/code" testDebugUnitTest compileDebugKotlin
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-results
+          path: ${{ runner.temp }}/code/app/build/test-results/
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-cet-assets
+          run-id: '50607170721'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/base
+      - name: Prepare exact grouped Chinese speech
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y espeak-ng
+          python -m pip install -q 'kokoro==0.9.4' 'misaki[en,zh]==0.9.4'
+          python -m pip uninstall -y spacy-curated-transformers curated-transformers || true
+          python -u tools/learning_diy/prepare_grouped.py --words "$RUNNER_TEMP/base/data/words.json" --output "$RUNNER_TEMP/grouped"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grouped-speech-plans
+          path: ${{ runner.temp }}/grouped/
+          retention-days: 30
+  build:
+    needs: [check-code, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      checksum: ${{ steps.verify.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+      - uses: actions/download-artifact@v4
+        with:
+          name: WordRecall-complete-apk
+          run-id: '50607170721'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/base
+      - uses: actions/download-artifact@v4
+        with:
+          name: grouped-speech-plans
+          path: ${{ runner.temp }}/grouped
+      - name: Reuse exact offline catalogue and voice models
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' f962452c3bb1882055f556bd162d593df91c5ad2b43362706136f023afe0b08c "$RUNNER_TEMP/base/WordRecall.apk" | sha256sum -c -
+          bash tools/learning_diy/assemble_source.sh "$RUNNER_TEMP/app"
+          python3 - "$RUNNER_TEMP/base/WordRecall.apk" "$RUNNER_TEMP/app/app/src/main" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          target=Path(sys.argv[2])
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for item in z.infolist():
+                  if item.filename.startswith("assets/") and not item.is_dir():
+                      dest=target/item.filename
+                      assert target.resolve() in dest.resolve().parents
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      dest.write_bytes(z.read(item))
+          PY
+          cp -a "$RUNNER_TEMP/grouped/." "$RUNNER_TEMP/app/app/src/main/assets/"
+          gradle --no-daemon -p "$RUNNER_TEMP/app" testDebugUnitTest assembleDebug
+          mkdir -p "$RUNNER_TEMP/final"
+          cp "$RUNNER_TEMP/app/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/final/WordRecall.apk"
+      - name: Verify signed APK and complete assets
+        id: verify
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/final/WordRecall.apk"
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/35.0.0"
+          "$sdk/apksigner" verify --verbose "$apk"
+          "$sdk/zipalign" -c -P 16 4 "$apk"
+          python tools/cet_full/check_complete.py "$apk"
+          python tools/learning_diy/check_grouped_apk.py "$apk"
+          cd "$RUNNER_TEMP/final"
+          sha256sum WordRecall.apk > WordRecall.apk.sha256
+          echo "checksum=$(cut -d' ' -f1 WordRecall.apk.sha256)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WordRecall-diy-apk
+          path: ${{ runner.temp }}/final/
+          compression-level: 0
+          retention-days: 30
+  android:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 35
+            sdk: '35'
+            variant: default
+          - api: 37
+            sdk: '37.0'
+            variant: google_apis
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools emulator cmdline-tools;latest'
+      - run: sdkmanager --install 'system-images;android-${{ matrix.sdk }};${{ matrix.variant }};x86_64'
+      - uses: actions/download-artifact@v4
+        with:
+          name: WordRecall-diy-apk
+          path: ${{ runner.temp }}/final
+      - name: Offline playback and immediate controls
+        env:
+          WORDRECALL_API: ${{ matrix.api }}
+          WORDRECALL_SDK: ${{ matrix.sdk }}
+          WORDRECALL_VARIANT: ${{ matrix.variant }}
+          WORDRECALL_DIY_TEST: '1'
+        run: |
+          cd "$RUNNER_TEMP/final"
+          sha256sum -c WordRecall.apk.sha256
+          cd "$GITHUB_WORKSPACE"
+          bash tools/cet_full/android_acceptance.sh "$RUNNER_TEMP/final/WordRecall.apk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diy-android-${{ matrix.api }}
+          path: ${{ runner.temp }}/diy-evidence/
+  publish:
+    needs: [build, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: WordRecall-diy-apk
+          path: final
+      - name: Publish verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd final
+          sha256sum -c WordRecall.apk.sha256
+          gh release create "wordrecall-diy-${{ github.run_number }}" WordRecall.apk WordRecall.apk.sha256 \
+            --target "${{ github.sha }}" --title "WordRecall 0.2 · 原版分行朗读与自定义" \
+            --notes "释义按词性分组朗读；点播即时打断；设置实时生效；卡片可点读与自定义。包含完整离线词库和语音模型。"

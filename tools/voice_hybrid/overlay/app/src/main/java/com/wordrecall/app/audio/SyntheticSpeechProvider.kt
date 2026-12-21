@@ -28,7 +28,10 @@ class SyntheticSpeechProvider : ContentProvider() {
     private val bundle by lazy {
         JSONObject(app.assets.open("offline_voice/plans.json").bufferedReader().use { it.readText() })
     }
-    private val entries by lazy { bundle.getJSONObject("entries") }
+    private val entries by lazy { bundle.getJSONObject("entries").also { all ->
+        val extra = app.assets.open("offline_voice/grouped_plans.json").bufferedReader().use { JSONObject(it.readText()) }
+        extra.keys().forEach { key -> all.put(key, extra.getJSONObject(key)) }
+    } }
     private val english by lazy { createEngine("english_voice") }
     private val chinese by lazy { createEngine("offline_voice") }
     private fun createEngine(dir: String): OfflineTts =
@@ -47,6 +50,13 @@ class SyntheticSpeechProvider : ContentProvider() {
 
     override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor = synchronized(lock) {
         if (mode != "r" || !accepts(app, uri)) throw FileNotFoundException("Unsupported synthetic audio path")
+        if (uri.pathSegments.firstOrNull() == "pause") {
+            val ms = uri.lastPathSegment!!.removeSuffix(".wav").toInt()
+            val dir = File(app.cacheDir, "speech_pauses").apply { mkdirs() }
+            val clip = File(dir, "$ms.wav")
+            if (!clip.isFile) writeWave(clip, FloatArray((ms * 24).coerceAtLeast(1)), 24000)
+            return@synchronized AssetFileDescriptor(ParcelFileDescriptor.open(clip, ParcelFileDescriptor.MODE_READ_ONLY), 0, clip.length())
+        }
         val assetPath = uri.pathSegments.joinToString("/")
         val isEssay = uri.pathSegments.firstOrNull() == "essay"
         val route = VoiceProfile.parse(assetPath)
@@ -131,7 +141,7 @@ class SyntheticSpeechProvider : ContentProvider() {
     }
 
     private fun writeWave(file: File, samples: FloatArray, sampleRate: Int) {
-        require(sampleRate > 0 && samples.size >= sampleRate / 10 && samples.all(Float::isFinite))
+        require(sampleRate > 0 && samples.isNotEmpty() && samples.all(Float::isFinite))
         val n = samples.size * 2
         val bytes = ByteBuffer.allocate(n + 44).order(ByteOrder.LITTLE_ENDIAN)
         bytes.put("RIFF".toByteArray()).putInt(n + 36).put("WAVEfmt ".toByteArray())
@@ -199,10 +209,25 @@ class SyntheticSpeechProvider : ContentProvider() {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
 
     companion object {
+        private val warmWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+        private val warmVersion = java.util.concurrent.atomic.AtomicLong()
+        fun prefetch(context: Context, uris: List<Uri>) {
+            val version = warmVersion.incrementAndGet()
+            val selected = uris.filter { it.authority == "${context.packageName}.synthetic" }.take(4)
+            warmWorker.execute {
+                for (uri in selected) {
+                    if (version != warmVersion.get()) break
+                    runCatching { context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { } }
+                }
+            }
+        }
         private val PATH = Regex("audio/(en-us|en-uk|zh)/[a-z0-9-]+/[a-z0-9_]+[.]mp3")
         fun accepts(context: Context, uri: Uri): Boolean = uri.scheme == "content" &&
             uri.authority == "${context.packageName}.synthetic" && uri.query == null && uri.fragment == null &&
-            (PATH.matches(uri.pathSegments.joinToString("/")) || EssaySpeechCatalog.planFor(uri.pathSegments) != null)
+            (PATH.matches(uri.pathSegments.joinToString("/")) || EssaySpeechCatalog.planFor(uri.pathSegments) != null ||
+                (uri.pathSegments.size == 2 && uri.pathSegments[0] == "pause" &&
+                 uri.pathSegments[1].matches(Regex("[0-9]{1,5}[.]wav")) &&
+                 uri.pathSegments[1].removeSuffix(".wav").toIntOrNull() in 0..10000))
         fun uriFor(context: Context, path: String): Uri? {
             if (!PATH.matches(path)) return null
             val b = Uri.Builder().scheme("content").authority("${context.packageName}.synthetic")

@@ -22,8 +22,28 @@ class LearningPlaybackService : MediaSessionService() {
     private var player: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
 
+    private val preferences by lazy { getSharedPreferences("playback_options", 0) }
+    private val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key in setOf("voice_rate", "spelling_rate", "chinese_rate")) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post { updateSpeed() }
+        }
+    }
+    private fun updateSpeed() {
+        val current = player ?: return
+        val extras = current.currentMediaItem?.mediaMetadata?.extras
+        val kind = extras?.getString(STEP_KIND_KEY)
+        val key = when (kind) {
+            "SPELLING" -> "spelling_rate"
+            "MEANING", "CORE_GLOSS", "TRANSLATION" -> "chinese_rate"
+            else -> "voice_rate"
+        }
+        val rate = if (extras?.getBoolean("silent") == true || kind in setOf("BREATH","RECALL")) 1f
+            else preferences.getInt(key,100).coerceIn(70,150) / 100f
+        current.setPlaybackSpeed(rate)
+    }
     override fun onCreate() {
         super.onCreate()
+        preferences.registerOnSharedPreferenceChangeListener(preferenceListener)
         val audioAttributes = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build()
         player = ExoPlayer.Builder(this).build().apply {
             setAudioAttributes(audioAttributes, true)
@@ -40,12 +60,9 @@ class LearningPlaybackService : MediaSessionService() {
                         val next = (active.currentMediaItemIndex + 1 until minOf(active.mediaItemCount, active.currentMediaItemIndex + 7))
                             .mapNotNull { active.getMediaItemAt(it).requestMetadata.mediaUri }
                         DeliveryAudioProvider.prefetch(this@LearningPlaybackService, next)
+                        SyntheticSpeechProvider.prefetch(this@LearningPlaybackService, next)
                     }
-                    val kind = mediaItem?.mediaMetadata?.extras?.getString(STEP_KIND_KEY)
-                    val prefs = getSharedPreferences("playback_options", 0)
-                    val rate = if (kind in setOf("SPELLING", "RECALL", "BREATH")) 1f
-                        else prefs.getInt("voice_rate",100).coerceIn(80,120) / 100f
-                    this@LearningPlaybackService.player?.setPlaybackSpeed(rate)
+                    updateSpeed()
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
@@ -62,7 +79,7 @@ class LearningPlaybackService : MediaSessionService() {
                     if (!player.isPlaying || (!events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) && !events.contains(Player.EVENT_IS_PLAYING_CHANGED))) return
                     val item = player.currentMediaItem ?: return
                     val cursor = item.mediaId.split('/')
-                    if (cursor.size != 3) return
+                    if (cursor.size < 3) return
                     val wordId = item.mediaMetadata.extras?.getString(WORD_ID_KEY)
                     val exposureKey = "${cursor[0]}/${cursor[1]}"
                     if (wordId != null && exposureKey != lastExposure && item.requestMetadata.mediaUri?.path?.startsWith("/audio/") == true) {
@@ -112,6 +129,7 @@ class LearningPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        preferences.unregisterOnSharedPreferenceChangeListener(preferenceListener)
         mediaSession?.release()
         mediaSession = null
         player?.release()

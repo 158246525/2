@@ -17,6 +17,7 @@ internal object EssaySpeechCatalog {
     private data class Registered(val key: String, val plans: List<JSONObject>)
     @Volatile private var active: Registered? = null
     @Volatile private var shortClip: Registered? = null
+    private val registrations = java.util.concurrent.ConcurrentHashMap<String, Registered>()
     @Volatile private var cached: Pair<Accent, EssayPhonemizer>? = null
 
     fun prepare(context: Context, sentences: List<String>, accent: Accent, profile: VoiceProfile = VoiceProfile(), preview: Boolean = false): Prepared {
@@ -34,7 +35,14 @@ internal object EssaySpeechCatalog {
         val sid = profile.english(accent)
         val key = keyFor(sentences, accent, sid, preview)
         val registration = Registered(key, out.map { JSONObject().put("sid", sid).put("phones", JSONArray(it.phones)).put("spelling", false) })
-        if (preview) shortClip = registration else active = registration
+        synchronized(registrations) {
+            if (registrations.size >= 32) {
+                val keep = setOf(active?.key, shortClip?.key, key)
+                registrations.keys.filter { it !in keep }.take(16).forEach { registrations.remove(it) }
+            }
+            registrations[key] = registration
+            if (preview) shortClip = registration else active = registration
+        }
         val uris = out.indices.map { i ->
             Uri.Builder().scheme("content").authority("${app.packageName}.synthetic")
                 .appendPath("essay").appendPath(key).appendPath("$i.wav").build()
@@ -52,6 +60,7 @@ internal object EssaySpeechCatalog {
     fun clearDeletedEssay(context: Context, sentences: List<String>) {
         val keys = Accent.entries.flatMap { a -> listOf(false,true).map { keyFor(sentences, a, VoiceProfile(it).english(a)) } }
         if (active?.key in keys) active = null
+        keys.forEach { registrations.remove(it) }
         val dir = File(context.applicationContext.cacheDir, "synthetic_speech_v1")
         for (key in keys) {
             for (i in sentences.indices) {
@@ -63,7 +72,7 @@ internal object EssaySpeechCatalog {
 
     fun planFor(segments: List<String>): JSONObject? {
         if (segments.size != 3 || segments[0] != "essay") return null
-        val current = shortClip?.takeIf { it.key == segments[1] } ?: active ?: return null
+        val current = registrations[segments[1]] ?: return null
         if (segments[1] != current.key || !segments[2].matches(Regex("[0-9]{1,3}[.]wav"))) return null
         return segments[2].removeSuffix(".wav").toIntOrNull()?.let { current.plans.getOrNull(it) }
     }

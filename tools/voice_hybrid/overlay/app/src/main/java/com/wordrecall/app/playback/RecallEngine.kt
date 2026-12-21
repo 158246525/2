@@ -38,7 +38,9 @@ data class RecallSettings(
     val exampleRepeats: Int = 2,
     val recallPauseMillis: Long = 2500,
     val stageOrder: List<PlaybackStage> = PlaybackStage.entries,
-    val followAlong: Boolean = false
+    val followAlong: Boolean = false,
+    val spellWhole: Boolean = true,
+    val recallEnabled: Boolean = true
 )
 data class ScheduledWord(val word: WordEntry, val dueCycle: Int, val priority: Int = 0, val isReview: Boolean = false, val exampleIndex: Int = 0)
 data class RecallGrade(val correct: Boolean, val confidence: Int)
@@ -90,7 +92,7 @@ class RecallEngine(private val settings: RecallSettings) {
             PlaybackStage.WORD -> repeat(repeats) { add(PlaybackStep(StepKind.WORD, it + 1)) }
             PlaybackStage.SPELLING -> if (settings.spellingEnabled) {
                 add(PlaybackStep(StepKind.SPELLING))
-                add(PlaybackStep(StepKind.WORD, repeats + 1))
+                if (settings.spellWhole) add(PlaybackStep(StepKind.WORD, repeats + 1))
             }
             PlaybackStage.MEANING -> if (settings.meaningEnabled) add(PlaybackStep(StepKind.MEANING))
             PlaybackStage.EXAMPLES -> if (settings.examplesEnabled && word.examples.isNotEmpty()) {
@@ -102,7 +104,7 @@ class RecallEngine(private val settings: RecallSettings) {
                 }
             }
         }
-        add(PlaybackStep(StepKind.RECALL))
+        if (settings.recallEnabled) add(PlaybackStep(StepKind.RECALL))
     }
 
     /** First exposure pass, followed by spaced reviews. Weak words are scheduled earlier. */

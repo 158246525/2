@@ -14,6 +14,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import com.wordrecall.app.data.definitionGroups
+import kotlinx.coroutines.Job
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,6 +46,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.wordrecall.app.playback.*
 
+private sealed interface AudioSelection {
+    data class Word(val word: WordEntry, val kind: StepKind, val group: Int? = null) : AudioSelection
+    data class Sentence(val card: DailyCard) : AudioSelection
+    data class Essay(val id: String, val title: String, val sentences: List<String>, val start: Int) : AudioSelection
+}
+
 private val Night = Paper
 private val Panel = White
 private val Mint = Violet
@@ -63,7 +72,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun LearningApp(words: List<WordEntry>) {
-    var mode by remember { mutableStateOf(FOLLOW_ALONG_MODE) }
+    var mode by remember { mutableStateOf("原版播放") }
     var tab by remember { mutableStateOf("开始学习") }
     var queue by remember { mutableStateOf(emptyList<ScheduledWord>()) }
     var queueIndex by remember { mutableIntStateOf(0) }
@@ -71,6 +80,11 @@ private fun LearningApp(words: List<WordEntry>) {
     var paused by remember { mutableStateOf(true) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val playbackPrefs = remember(context) { context.getSharedPreferences("playback_options", 0) }
+    var diy by remember { mutableStateOf(StudyOptions.read(playbackPrefs)) }
+    var showDiy by remember { mutableStateOf(false) }
+    var wordDetail by remember { mutableStateOf<WordEntry?>(null) }
+    var activeSelection by remember { mutableStateOf<AudioSelection?>(null) }
+    var preparationJob by remember { mutableStateOf<Job?>(null) }
     var accent by remember { mutableStateOf(
         if (playbackPrefs.getString("default_accent", "") == Accent.UK.name) Accent.UK else Accent.US
     ) }
@@ -181,13 +195,11 @@ private fun LearningApp(words: List<WordEntry>) {
             dailyStore.nextForStudy(it.word.id) ?: fallbackDailyCard(it.word)
         } else null
     }
-    val settings = remember(accent, mode, sessionStageOrder) {
-        when (mode) {
-            FOLLOW_ALONG_MODE -> RecallSettings(accent = accent, followAlong = true, recallPauseMillis = 1000)
-            "强化训练" -> RecallSettings(accent = accent, wordRepeats = 3, exampleRepeats = 2, recallPauseMillis = 3500)
-            "快速浏览" -> RecallSettings(accent = accent, wordRepeats = 1, spellingEnabled = false, meaningEnabled = true, examplesEnabled = true, exampleRepeats = 1, recallPauseMillis = 1000)
-            else -> RecallSettings(accent = accent)
-        }.copy(stageOrder = sessionStageOrder)
+    val settings = remember(accent, sessionStageOrder, diy.wordRepeats, diy.exampleRepeats,
+        diy.spelling, diy.meanings, diy.examples, diy.spellWhole, diy.recall) {
+        RecallSettings(accent = accent, wordRepeats = diy.wordRepeats, exampleRepeats = diy.exampleRepeats,
+            spellingEnabled = diy.spelling, meaningEnabled = diy.meanings, examplesEnabled = diy.examples,
+            spellWhole = diy.spellWhole, recallEnabled = diy.recall, stageOrder = sessionStageOrder)
     }
     val engine = remember(settings) { RecallEngine(settings) }
     val steps = remember(current, engine) { current?.let(engine::stepsFor).orEmpty() }
@@ -232,18 +244,90 @@ private fun LearningApp(words: List<WordEntry>) {
         )
     }
     DisposableEffect(audioBridge) { onDispose { audioBridge.release() } }
-    LaunchedEffect(queue, engine, restoreAttempted) {
-        if (restoreAttempted && queue.isNotEmpty()) {
-            audioBridge.load(queue, engine, accent, settings.recallPauseMillis, queueIndex, stepIndex, !paused, restoringSession, voiceProfile)
-            restoringSession = false
+    fun playSelection(selection: AudioSelection) {
+        preparationJob?.cancel()
+        activeSelection = selection
+        dailySpeaking = selection is AudioSelection.Sentence
+        essayPlayingId = (selection as? AudioSelection.Essay)?.id
+        paused = false
+        if (selection is AudioSelection.Word) {
+            audioBridge.playWord(selection.word, selection.kind, accent, voiceProfile, selection.group) {
+                activeSelection = null
+                audioNotice = "点读结束，可继续学习。"
+            }
+        } else {
+            val token = audioBridge.beginRequest()
+            audioNotice = "正在准备朗读…"
+            val selectedAccent = accent
+            val selectedProfile = voiceProfile
+            preparationJob = essayScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        when (selection) {
+                            is AudioSelection.Sentence -> EssaySpeechCatalog.prepare(context, listOf(selection.card.english.full),
+                                selectedAccent, selectedProfile, preview = true)
+                            is AudioSelection.Essay -> EssaySpeechCatalog.prepare(context, selection.sentences,
+                                selectedAccent, selectedProfile)
+                            else -> error("未知播放内容")
+                        }
+                    }
+                }
+                if (!audioBridge.isCurrent(token)) return@launch
+                result.onSuccess { plan ->
+                    val start = (selection as? AudioSelection.Essay)?.start ?: 0
+                    audioBridge.playEssay(plan, (selection as? AudioSelection.Essay)?.title ?: "每日一句", start,
+                        onSentence = { if (selection is AudioSelection.Essay) selectedSentence = it },
+                        onClipFinished = {
+                            dailySpeaking = false; essayPlayingId = null; activeSelection = null; paused = true
+                            audioNotice = "朗读完成。"
+                        }, request = token)
+                    audioNotice = "正在朗读。"
+                }.onFailure {
+                    dailySpeaking = false; essayPlayingId = null; activeSelection = null; paused = true
+                    audioNotice = "朗读失败：" + (it.message ?: "请重试")
+                }
+            }
+        }
+    }
+    fun stopSelection() {
+        preparationJob?.cancel()
+        audioBridge.stop()
+        dailySpeaking = false; essayPlayingId = null; activeSelection = null; paused = true
+    }
+    // Layout-only changes never restart audio. Sound/sequence changes replay the active item immediately.
+    LaunchedEffect(queue, engine, restoreAttempted, voiceProfile, deliveryMode, mobileAudio,
+        diy.posGap, diy.meaningGap, diy.groupGap, diy.wordGap, diy.meaningLimit, diy.classroomLetters, diy.autoPlay) {
+        if (restoreAttempted) {
+            val selected = activeSelection
+            if (selected != null && !paused) playSelection(selected)
+            else if (queue.isNotEmpty() && selected == null) {
+                stepIndex = stepIndex.coerceIn(0, engine.stepsFor(queue[queueIndex.coerceIn(queue.indices)]).lastIndex)
+                audioBridge.load(queue, engine, accent, settings.recallPauseMillis, queueIndex, stepIndex, !paused,
+                    restoringSession, voiceProfile)
+                restoringSession = false
+            }
         }
     }
     fun moveTo(q: Int, s: Int, play: Boolean = !paused) {
-        if (q !in queue.indices) { audioBridge.stop(); finishQueue(); return }
+        stopSelection()
+        if (q !in queue.indices) { finishQueue(); return }
         queueIndex = q
-        stepIndex = s
+        stepIndex = s.coerceIn(0, engine.stepsFor(queue[q]).lastIndex)
         paused = !play
-        if (!audioBridge.seek(q, s, play)) audioBridge.load(queue, engine, accent, settings.recallPauseMillis, q, s, play, profile = voiceProfile)
+        audioBridge.load(queue, engine, accent, settings.recallPauseMillis, q, stepIndex, play, profile = voiceProfile)
+    }
+    if (showDiy) StudyOptionsDialog(diy, { updated -> updated.save(playbackPrefs); diy = updated }) { showDiy = false }
+    wordDetail?.let { word ->
+        AlertDialog(onDismissRequest = { wordDetail = null }, title = { Text("单词内容") }, text = {
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                WordFace(word,
+                    onSpeak = { playSelection(AudioSelection.Word(word, StepKind.WORD)) },
+                    onSpell = { playSelection(AudioSelection.Word(word, StepKind.SPELLING)) },
+                    onMeaning = { playSelection(AudioSelection.Word(word, StepKind.MEANING)) },
+                    options = diy, onGroup = { playSelection(AudioSelection.Word(word, StepKind.MEANING, it)) },
+                    onCustomize = { wordDetail = null; showDiy = true })
+            }
+        }, confirmButton = { TextButton(onClick = { wordDetail = null }) { Text("关闭") } })
     }
 
     sourceNotices?.let { notices ->
@@ -256,29 +340,21 @@ private fun LearningApp(words: List<WordEntry>) {
     }
 
     if (showOrderEditor) {
-        AlertDialog(
-            onDismissRequest = { showOrderEditor = false },
-            title = { Text("单词内播放顺序") },
-            text = {
-                var draft by remember { mutableStateOf(stageOrder) }
-                Column {
-                    draft.forEachIndexed { index, stage ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${index + 1}. ${stage.label}", modifier = Modifier.weight(1f))
-                            TextButton(enabled = index > 0, onClick = {
-                                draft = draft.toMutableList().apply { add(index - 1, removeAt(index)) }
-                            }) { Text("上移") }
-                        }
+        AlertDialog(onDismissRequest = { showOrderEditor = false }, title = { Text("单词内播放顺序") }, text = {
+            Column {
+                stageOrder.forEachIndexed { index, stage ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${index + 1}. ${stage.label}", Modifier.weight(1f), fontSize = 18.sp)
+                        TextButton(enabled = index > 0, onClick = {
+                            val next = stageOrder.toMutableList().apply { add(index - 1, removeAt(index)) }
+                            stageOrder = next; sessionStageOrder = next
+                            playbackPrefs.edit().putString("stages", next.joinToString(",") { it.name }).apply()
+                        }) { Text("上移") }
                     }
-                    Text("轻松跟读会保留紧挨的英中词对。强化训练可调整顺序，快速浏览跳过拼写。", fontSize = 15.sp)
-                    TextButton(onClick = { stageOrder = draft; showOrderEditor = false
-                        playbackPrefs.edit().putString("stages", draft.joinToString(",") { it.name }).apply()
-                    }) { Text("保存顺序") }
                 }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { showOrderEditor = false }) { Text("取消") } },
-        )
+                Text("移动立即生效。拼写、释义和例句可在自定义中关闭。", fontSize = 16.sp)
+            }
+        }, confirmButton = { TextButton(onClick = { showOrderEditor = false }) { Text("完成") } })
     }
 
     dailyDetail?.let { card ->
@@ -286,7 +362,7 @@ private fun LearningApp(words: List<WordEntry>) {
             onDismissRequest = { dailyDetail = null },
             text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    DailyCardView(card, card.id in favorites) {
+                    DailyCardView(card, card.id in favorites, onPlay = { playSelection(AudioSelection.Sentence(card)) }) {
                         favorites = progressStore.toggleDailyFavorite(card.id)
                     }
                 }
@@ -310,10 +386,7 @@ private fun LearningApp(words: List<WordEntry>) {
                                 Text("本次学习", color = BodyText, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                                 Text("四级全部 4025 词 · 六级新增 1253 词 · 当前可选 ${available.size} 词", color = Muted, fontSize = 15.sp)
                                 Button(onClick = {
-                                    if (essayPlayingId != null) {
-                                        audioBridge.stop()
-                                        essayPlayingId = null
-                                    }
+                                    stopSelection()
                                     val next = if (followAlong) {
                                         val day = java.time.LocalDate.now().toEpochDay()
                                         val liveMastered = progressStore.masteredIds()
@@ -352,9 +425,18 @@ private fun LearningApp(words: List<WordEntry>) {
                                     TextButton(enabled = count < 100, onClick = { count++ }) { Text("+1") }
                                 }
                                 Slider(value = count.toFloat(), onValueChange = { count = it.toInt().coerceIn(1, 100) }, valueRange = 1f..100f)
+                                OutlinedButton(onClick = { showDiy = true }, modifier = Modifier.fillMaxWidth()) { Text("自定义学习方式") }
                                 Text("记忆模式", color = BodyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    PLAYBACK_MODES.forEach { item -> FilterChip(selected = mode == item, onClick = { mode = item }, label = { Text(item, fontSize = 14.sp) }) }
+                                    listOf("原版播放", "强化训练", "快速浏览").forEach { item -> FilterChip(selected = mode == item, onClick = {
+                                        mode = item
+                                        diy = when (item) {
+                                            "强化训练" -> diy.copy(wordRepeats = 3, spelling = true, recall = true)
+                                            "快速浏览" -> diy.copy(wordRepeats = 1, spelling = false, recall = false)
+                                            else -> diy.copy(wordRepeats = 2, spelling = true, recall = false)
+                                        }
+                                        diy.save(playbackPrefs)
+                                    }, label = { Text(item, fontSize = 14.sp) }) }
                                 }
                                 Text("英文发音", color = BodyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -390,8 +472,11 @@ private fun LearningApp(words: List<WordEntry>) {
                             Button(onClick = {
                                 if (paused) {
                                     paused = false
-                                    if (!audioBridge.resume()) moveTo(queueIndex, stepIndex, true)
+                                    val selected = activeSelection
+                                    if (selected != null) playSelection(selected)
+                                    else if (!audioBridge.resume()) moveTo(queueIndex, stepIndex, true)
                                 } else {
+                                    preparationJob?.cancel()
                                     audioBridge.pause()
                                     paused = true
                                 }
@@ -401,83 +486,31 @@ private fun LearningApp(words: List<WordEntry>) {
                                 else moveTo(queueIndex + 1, 0)
                             }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text(if (stepIndex < steps.lastIndex) "下一步" else "下一个词") }
                         }
-                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(current.word.word, color = BodyText, fontSize = 38.sp, fontWeight = FontWeight.Bold)
-                                Text(current.word.phonetic, color = Muted, fontSize = 16.sp)
-                                Text(current.word.definitions.joinToString("  ·  ") { "${it.chinesePos} ${it.meaning}" }, color = BodyText, fontSize = 17.sp)
-                                HorizontalDivider(color = Color(0xFFDDD8EC))
-                                Text(step?.let { stepLabel(it) } ?: "本词完成", color = Mint, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                                Text("步骤 ${stepIndex + 1} / ${steps.size}", color = Muted, fontSize = 15.sp)
-                                when (step?.kind) {
-                                    StepKind.SPELLING -> Text(current.word.word.uppercase().toCharArray().joinToString(" · "), color = BodyText, fontSize = 19.sp)
-                                    StepKind.CORE_GLOSS -> Text(current.word.followAlongGloss, color = BodyText, fontSize = 17.sp)
-                                    StepKind.BREATH -> Unit
-                                    StepKind.MEANING -> Text(current.word.definitions.joinToString("；") { "${it.chinesePos} ${it.meaning}" }, color = BodyText, fontSize = 17.sp)
-                                    StepKind.EXAMPLE, StepKind.TRANSLATION -> {
-                                        val example = current.word.examples.getOrNull(step?.exampleIndex ?: 0)
-                                        Text(
-                                            (if (step?.kind == StepKind.EXAMPLE) example?.english else example?.chinese).orEmpty(),
-                                            color = BodyText,
-                                            fontSize = 15.sp,
-                                        )
-                                        example?.sourceUrl?.let { url ->
-                                            TextButton(onClick = {
-                                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                                            }, contentPadding = PaddingValues(0.dp)) {
-                                                Text("查看例句出处", color = Mint, fontSize = 16.sp)
-                                            }
-                                            example.licenseUrl?.let { license ->
-                                                TextButton(onClick = {
-                                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(license))) }
-                                                }, contentPadding = PaddingValues(0.dp)) {
-                                                    Text("查看例句许可", color = Mint, fontSize = 16.sp)
-                                                }
-                                            }
-                                        }
-                                    }
-                                    StepKind.RECALL -> Text("试着在心里回忆词义，几秒后继续播放。", color = Muted, fontSize = 14.sp)
-                                    else -> Text(current.word.word, color = BodyText, fontSize = 22.sp)
-                                }
-                            }
-                        }
-                        daily?.takeIf { it.wordId == current.word.id }?.let { card ->
+                        WordFace(current.word,
+                            onSpeak = { playSelection(AudioSelection.Word(current.word, StepKind.WORD)) },
+                            onSpell = { playSelection(AudioSelection.Word(current.word, StepKind.SPELLING)) },
+                            onMeaning = { playSelection(AudioSelection.Word(current.word, StepKind.MEANING)) },
+                            options = diy,
+                            onGroup = { playSelection(AudioSelection.Word(current.word, StepKind.MEANING, it)) },
+                            onCustomize = { showDiy = true })
+                        Text(step?.let(::stepLabel) ?: "本词完成", color = Mint, fontSize = 18.sp)
+                        Text("步骤 ${stepIndex + 1} / ${steps.size}", color = Muted, fontSize = 16.sp)
+                        if (step?.kind == StepKind.SPELLING) Text(current.word.word.uppercase().toCharArray().joinToString(" · "),
+                            Modifier.fillMaxWidth().clickable { playSelection(AudioSelection.Word(current.word, StepKind.SPELLING)) },
+                            color = BodyText, fontSize = 22.sp)
+                        daily?.takeIf { diy.showSentence && it.wordId == current.word.id }?.let { card ->
                             SentenceCard(
                                 card = card,
                                 saved = card.id in favorites,
                                 speaking = dailySpeaking,
                                 onStar = { favorites = progressStore.toggleDailyFavorite(card.id) },
                                 onPlay = {
-                                    if (dailySpeaking) {
-                                        audioBridge.stop()
-                                        dailySpeaking = false
-                                        paused = true
-                                        audioNotice = "每日一句朗读已停止。"
-                                    } else {
-                                        runCatching {
-                                            audioBridge.stop()
-                                            val plan = EssaySpeechCatalog.prepare(
-                                                context, listOf(card.english.full), accent, voiceProfile, preview = true
-                                            )
-                                            dailySpeaking = true
-                                            audioNotice = "正在朗读每日一句。"
-                                            audioBridge.playEssay(plan, "每日一句", 0, {}, onClipFinished = {
-                                                dailySpeaking = false
-                                                paused = true
-                                                audioNotice = "每日一句朗读完成，可继续当前单词。"
-                                            })
-                                        }.onFailure {
-                                            dailySpeaking = false
-                                            paused = true
-                                            audioNotice = "每日一句朗读失败：${it.message}"
-                                        }
-                                    }
+                                    if (dailySpeaking && activeSelection == AudioSelection.Sentence(card)) stopSelection()
+                                    else playSelection(AudioSelection.Sentence(card))
                                 },
                                 onSource = { dailyDetail = card },
                                 onNext = {
-                                    audioBridge.stop()
-                                    dailySpeaking = false
-                                    paused = true
+                                    stopSelection()
                                     daily = dailyStore.nextForStudy(current.word.id) ?: fallbackDailyCard(current.word)
                                     audioNotice = "已更换包含 ${current.word.word} 的句子。"
                                 },
@@ -525,7 +558,7 @@ private fun LearningApp(words: List<WordEntry>) {
                             }, enabled = current.word.id in mastered, modifier = Modifier.weight(1f)) { Text("移除") }
                         }
                         Text("播放状态：$audioNotice", color = Muted, fontSize = 14.sp)
-                        TextButton(onClick = { audioBridge.stop(); queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear() }) { Text("结束本次学习", color = Muted) }
+                        TextButton(onClick = { stopSelection(); queue = emptyList(); queueIndex = 0; stepIndex = 0; paused = true; queueStore.clear() }) { Text("结束本次学习", color = Muted) }
                     }
                     }
                     "收藏" -> {
@@ -540,7 +573,7 @@ private fun LearningApp(words: List<WordEntry>) {
                         if (saved.isEmpty()) Text("还没有这个类别的收藏。可以在学习时收藏每日一句。", color = Muted)
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(saved, key = { it.id }) { card ->
-                                DailyCardView(card, true) { favorites = progressStore.toggleDailyFavorite(card.id) }
+                                DailyCardView(card, true, onPlay = { playSelection(AudioSelection.Sentence(card)) }) { favorites = progressStore.toggleDailyFavorite(card.id) }
                             }
                         }
                     }
@@ -571,9 +604,9 @@ private fun LearningApp(words: List<WordEntry>) {
                                     word.word.lowercase().contains(query) ||
                                     word.definitions.any { it.meaning.contains(contentQuery.trim()) }) }
                             }
-                            WordListSection("$contentLevel · ${result.size} 词", result, emptyHint = "没有找到符合条件的词。")
+                            WordListSection("$contentLevel · ${result.size} 词", result, emptyHint = "没有找到符合条件的词。", onOpen = { wordDetail = it })
                         } else if (contentTab == "已掌握") {
-                            WordListSection("已掌握单词", words.filter { it.id in mastered }, emptyHint = "标记掌握的单词会保存在这里。")
+                            WordListSection("已掌握单词", words.filter { it.id in mastered }, emptyHint = "标记掌握的单词会保存在这里。", onOpen = { wordDetail = it })
                         } else {
                             if (selectedEssayId == null) {
                                 OutlinedTextField(value = essayTitle, onValueChange = { essayTitle = it }, label = { Text("作文标题") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -620,33 +653,9 @@ private fun LearningApp(words: List<WordEntry>) {
                                             if (selectedEssayId == essay.id) {
                                                 val sentence = essay.sentences.getOrNull(selectedSentence)
                                                 Button(
-                                                    enabled = queue.isEmpty() && !essayPreparing,
                                                     onClick = {
-                                                        if (essayPlayingId == essay.id && !paused) {
-                                                            audioBridge.pause()
-                                                        } else {
-                                                            val start = selectedSentence
-                                                            val voice = accent
-                                                            essayPreparing = true
-                                                            essayStatus = "正在本机准备朗读…"
-                                                            essayScope.launch {
-                                                                val plan = withContext(Dispatchers.IO) {
-                                                                    runCatching { EssaySpeechCatalog.prepare(context, essay.sentences, voice, voiceProfile) }
-                                                                }
-                                                                plan.onSuccess { prepared ->
-                                                                    if (queue.isEmpty() && selectedEssayId == essay.id) {
-                                                                        essayPlayingId = essay.id
-                                                                        essayStatus = if (prepared.spelled.isEmpty()) "" else
-                                                                            "词典未收录的词将逐字母读出：" + prepared.spelled.take(4).joinToString("、")
-                                                                        audioBridge.playEssay(prepared, essay.title, start,
-                                                                            onSentence = { selectedSentence = it })
-                                                                    }
-                                                                }.onFailure {
-                                                                    essayStatus = it.message ?: "作文暂时无法朗读。"
-                                                                }
-                                                                essayPreparing = false
-                                                            }
-                                                        }
+                                                        if (essayPlayingId == essay.id && !paused) stopSelection()
+                                                        else playSelection(AudioSelection.Essay(essay.id, essay.title, essay.sentences, selectedSentence))
                                                     },
                                                     modifier = Modifier.fillMaxWidth().semantics {
                                                         contentDescription = if (essayPlayingId == essay.id && !paused) "暂停作文朗读" else "朗读当前作文"
@@ -658,7 +667,6 @@ private fun LearningApp(words: List<WordEntry>) {
                                                     OutlinedButton(onClick = { selectedSentence = (selectedSentence - 1).coerceAtLeast(0) }, enabled = selectedSentence > 0) { Text("上一句") }
                                                     OutlinedButton(onClick = { selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex) }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
                                                 }
-                                                if (queue.isNotEmpty()) Text("请先结束单词学习队列。", color = Muted, fontSize = 14.sp)
                                                 if (essayStatus.isNotBlank()) Text(essayStatus, color = Muted, fontSize = 14.sp)
                                                 Text("全部在本机离线朗读。", color = Muted, fontSize = 14.sp)
                                             }
@@ -685,6 +693,11 @@ private fun LearningApp(words: List<WordEntry>) {
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("发音与播放", color = BodyText, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                                Button(onClick = { showDiy = true }, modifier = Modifier.fillMaxWidth()) { Text("自定义播放、节奏与卡片") }
+                                Choices(listOf("美式发音", "英式发音"), if (accent == Accent.US) "美式发音" else "英式发音") {
+                                    accent = if (it == "英式发音") Accent.UK else Accent.US
+                                    playbackPrefs.edit().putString("default_accent", accent.name).apply()
+                                }
                                 Text("音频模式", color = BodyText, fontSize = 18.sp)
                                 val deliveryLabels = mapOf("离线" to "offline", "在线" to "online", "自动" to "auto")
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -695,7 +708,7 @@ private fun LearningApp(words: List<WordEntry>) {
                                         }) { Text(if (deliveryMode == value) "✓ $label" else label) }
                                     }
                                 }
-                                Text(if (onlineReady) "在线：按需下载；自动：缓存优先，未缓存时使用内置音频。切换从下一轮学习生效。" else "在线音源尚未配置，目前使用内置离线音频。", color = Muted, fontSize = 16.sp)
+                                Text(if (onlineReady) "在线：按需下载；自动：缓存优先，未缓存时使用内置音频。切换立即生效。" else "在线音源尚未配置，目前使用内置离线音频。", color = Muted, fontSize = 16.sp)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text("允许移动网络下载音频", Modifier.weight(1f), color = BodyText, fontSize = 17.sp)
                                     Switch(checked = mobileAudio, enabled = onlineReady, onCheckedChange = {
@@ -713,13 +726,17 @@ private fun LearningApp(words: List<WordEntry>) {
                                     Text("单词与例句速度", Modifier.weight(1f), color = BodyText, fontSize = 17.sp)
                                     Text("${voiceRate}%", color = Muted, fontSize = 15.sp)
                                 }
-                                Slider(value = voiceRate.toFloat(), onValueChange = { voiceRate = it.toInt() },
+                                Slider(value = voiceRate.toFloat(), onValueChange = { voiceRate = it.toInt(); playbackPrefs.edit().putInt("voice_rate", voiceRate).apply() },
                                     valueRange = 80f..120f, steps = 3)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text("打乱词汇顺序", modifier = Modifier.weight(1f), color = BodyText, fontSize = 17.sp)
                                     Switch(checked = shuffleWords, onCheckedChange = {
                                         shuffleWords = it
                                         playbackPrefs.edit().putBoolean("shuffle", it).apply()
+                                        if (queue.isNotEmpty()) {
+                                            val rest = queue.drop(queueIndex + 1)
+                                            queue = queue.take(queueIndex + 1) + if (it) rest.shuffled() else rest.sortedBy { item -> words.indexOfFirst { w -> w.id == item.word.id } }
+                                        }
                                     })
                                 }
                                 OutlinedButton(onClick = { showOrderEditor = true }) { Text("调整单词内播放顺序") }
@@ -728,7 +745,7 @@ private fun LearningApp(words: List<WordEntry>) {
                                         context.assets.open("notices/source-notices.txt").bufferedReader().use { it.readText() }
                                     }.getOrElse { "暂时无法打开来源与许可。" }
                                 }) { Text("资料来源与许可") }
-                                Text("新的发音设置从下一轮学习开始生效。", color = Muted, fontSize = 14.sp)
+                                Text("声音与顺序即时更新；字号和卡片显示即时变化。", color = Muted, fontSize = 14.sp)
                                 Text("当前：$audioNotice", color = Muted, fontSize = 14.sp)
                                 Text("美式、英式和中文发音均可全离线使用。", color = Muted, fontSize = 14.sp)
                             }
@@ -745,7 +762,7 @@ private fun LearningApp(words: List<WordEntry>) {
     }
 }
 
-@Composable private fun WordListSection(title: String, entries: List<WordEntry>, emptyHint: String) {
+@Composable private fun WordListSection(title: String, entries: List<WordEntry>, emptyHint: String, onOpen: (WordEntry) -> Unit) {
     Text(title, color = BodyText, fontSize = 27.sp, fontWeight = FontWeight.Bold)
     if (entries.isEmpty()) {
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
@@ -754,7 +771,7 @@ private fun LearningApp(words: List<WordEntry>) {
     } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
             items(entries, key = { it.id }) { word ->
-                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Card(onClick = { onOpen(word) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(word.word, color = BodyText, fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
@@ -800,7 +817,7 @@ private fun fallbackDailyCard(word: WordEntry): DailyCard {
 }
 
 @Composable
-private fun DailyCardView(card: DailyCard, saved: Boolean, onToggle: () -> Unit) {
+private fun DailyCardView(card: DailyCard, saved: Boolean, onPlay: () -> Unit, onToggle: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var showSource by remember(card.id) { mutableStateOf(false) }
     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
@@ -808,6 +825,7 @@ private fun DailyCardView(card: DailyCard, saved: Boolean, onToggle: () -> Unit)
             Text("每日一句 · ${card.displayType}", color = Mint, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             HighlightedDailyLine(card.english)
             HighlightedDailyLine(card.chinese)
+            OutlinedButton(onClick = onPlay) { Text("朗读本句", fontSize = 17.sp) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { showSource = !showSource }) {
                     Text(if (showSource) "收起出处" else "查看出处", fontSize = 16.sp)
