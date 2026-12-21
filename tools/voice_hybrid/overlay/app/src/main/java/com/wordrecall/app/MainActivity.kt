@@ -149,7 +149,6 @@ private fun LearningApp(words: List<WordEntry>) {
     var selectedEssayId by remember { mutableStateOf<String?>(null) }
     var selectedSentence by remember { mutableIntStateOf(0) }
     var essayPlayingId by remember { mutableStateOf<String?>(null) }
-    var essayPreparing by remember { mutableStateOf(false) }
     var essayStatus by remember { mutableStateOf("") }
     val essayScope = rememberCoroutineScope()
 
@@ -274,6 +273,8 @@ private fun LearningApp(words: List<WordEntry>) {
                 }
                 if (!audioBridge.isCurrent(token)) return@launch
                 result.onSuccess { plan ->
+                    if (selection is AudioSelection.Essay) essayStatus = if (plan.spelled.isEmpty()) "" else
+                        "词典未收录的词按字母拼读：" + plan.spelled.take(4).joinToString("、")
                     val start = (selection as? AudioSelection.Essay)?.start ?: 0
                     audioBridge.playEssay(plan, (selection as? AudioSelection.Essay)?.title ?: "每日一句", start,
                         onSentence = { if (selection is AudioSelection.Essay) selectedSentence = it },
@@ -347,7 +348,7 @@ private fun LearningApp(words: List<WordEntry>) {
                         Text("${index + 1}. ${stage.label}", Modifier.weight(1f), fontSize = 18.sp)
                         TextButton(enabled = index > 0, onClick = {
                             val next = stageOrder.toMutableList().apply { add(index - 1, removeAt(index)) }
-                            stageOrder = next; sessionStageOrder = next
+                            stageOrder = next; sessionStageOrder = next; stepIndex = 0
                             playbackPrefs.edit().putString("stages", next.joinToString(",") { it.name }).apply()
                         }) { Text("上移") }
                     }
@@ -474,7 +475,10 @@ private fun LearningApp(words: List<WordEntry>) {
                                     paused = false
                                     val selected = activeSelection
                                     if (selected != null) playSelection(selected)
-                                    else if (!audioBridge.resume()) moveTo(queueIndex, stepIndex, true)
+                                    else if (!audioBridge.resume()) {
+                                        val next = audioBridge.takeNextWord()
+                                        moveTo(next ?: queueIndex, if (next != null) 0 else stepIndex, true)
+                                    }
                                 } else {
                                     preparationJob?.cancel()
                                     audioBridge.pause()
@@ -540,7 +544,7 @@ private fun LearningApp(words: List<WordEntry>) {
                                 audioNotice = "已将 ${current.word.word} 标记为掌握。可继续学习或移除本队列中的该词。"
                             }, modifier = Modifier.weight(1f)) { Text(if (current.word.id in mastered) "已掌握 ✓" else "已掌握") }
                             OutlinedButton(onClick = {
-                                audioBridge.stop()
+                                stopSelection()
                                 val nextIndex = queue.take(queueIndex).count { it.word.id != current.word.id }
                                 val remaining = queue.filterNot { it.word.id == current.word.id }
                                 queue = remaining
@@ -632,9 +636,7 @@ private fun LearningApp(words: List<WordEntry>) {
                                                 Text(essay.title, color = BodyText, fontWeight = FontWeight.SemiBold)
                                                 TextButton(onClick = {
                                                     if (essayPlayingId == essay.id) {
-                                                        audioBridge.stop()
-                                                        essayPlayingId = null
-                                                        paused = true
+                                                        stopSelection()
                                                     }
                                                     essayStore.remove(essay.id)
                                                     essays = essayStore.all()
@@ -664,8 +666,14 @@ private fun LearningApp(words: List<WordEntry>) {
                                                 Text("${selectedSentence + 1} / ${essay.sentences.size}", color = Mint, fontSize = 15.sp)
                                                 Text(sentence.orEmpty(), color = BodyText, lineHeight = 24.sp)
                                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence - 1).coerceAtLeast(0) }, enabled = selectedSentence > 0) { Text("上一句") }
-                                                    OutlinedButton(onClick = { selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex) }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
+                                                    OutlinedButton(onClick = {
+                                                        selectedSentence = (selectedSentence - 1).coerceAtLeast(0)
+                                                        if (essayPlayingId == essay.id && !paused) playSelection(AudioSelection.Essay(essay.id, essay.title, essay.sentences, selectedSentence))
+                                                    }, enabled = selectedSentence > 0) { Text("上一句") }
+                                                    OutlinedButton(onClick = {
+                                                        selectedSentence = (selectedSentence + 1).coerceAtMost(essay.sentences.lastIndex)
+                                                        if (essayPlayingId == essay.id && !paused) playSelection(AudioSelection.Essay(essay.id, essay.title, essay.sentences, selectedSentence))
+                                                    }, enabled = selectedSentence < essay.sentences.lastIndex) { Text("下一句") }
                                                 }
                                                 if (essayStatus.isNotBlank()) Text(essayStatus, color = Muted, fontSize = 14.sp)
                                                 Text("全部在本机离线朗读。", color = Muted, fontSize = 14.sp)
@@ -775,7 +783,9 @@ private fun LearningApp(words: List<WordEntry>) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(word.word, color = BodyText, fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
-                            Text(word.definitions.take(2).joinToString("；") { "${it.chinesePos} ${it.meaning}" }, color = Muted, fontSize = 16.sp)
+                            word.definitionGroups(2).take(2).forEach { group ->
+                                Text("${group.partOfSpeech}  ${group.meanings.joinToString("；")}", color = Muted, fontSize = 18.sp, lineHeight = 26.sp)
+                            }
                         }
                         Text(word.phonetic, color = Mint, fontSize = 15.sp)
                     }

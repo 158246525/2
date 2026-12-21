@@ -34,25 +34,14 @@ jobs:
           path: ${{ runner.temp }}/code/app/build/test-results/
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: prepared-cet-assets
-          run-id: '50607170721'
+          name: grouped-speech-plans
+          run-id: '50722149053'
           github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/base
-      - name: Prepare exact grouped Chinese speech
-        run: |
-          sudo apt-get -qq update
-          sudo apt-get -qq install -y espeak-ng
-          python -m pip install -q 'kokoro==0.9.4' 'misaki[en,zh]==0.9.4'
-          python -m pip uninstall -y spacy-curated-transformers curated-transformers || true
-          python -u tools/learning_diy/prepare_grouped.py --words "$RUNNER_TEMP/base/data/words.json" --output "$RUNNER_TEMP/grouped"
+          path: ${{ runner.temp }}/grouped
       - uses: actions/upload-artifact@v4
         with:
           name: grouped-speech-plans

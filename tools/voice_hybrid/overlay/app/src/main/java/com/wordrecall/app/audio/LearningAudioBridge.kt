@@ -36,6 +36,7 @@ class LearningAudioBridge(
     private val requests = LatestPlaybackRequest()
     private var released = false
     private var preview = false
+    private var nextWordAfterPause: Int? = null
     private val main = Handler(Looper.getMainLooper())
     private val future = MediaController.Builder(app, SessionToken(app,
         ComponentName(app, LearningPlaybackService::class.java))).buildAsync()
@@ -75,6 +76,7 @@ class LearningAudioBridge(
         essayPosition = null
         clipFinished = null
         preview = false
+        nextWordAfterPause = null
         controller?.let { it.pause(); it.stop(); it.clearMediaItems() }
         return token
     }
@@ -98,6 +100,22 @@ class LearningAudioBridge(
     fun load(queue: List<ScheduledWord>, engine: RecallEngine, accent: Accent, recallMillis: Long,
         queueIndex: Int, stepIndex: Int, play: Boolean, restore: Boolean = false, profile: VoiceProfile = VoiceProfile()) {
         if (queueIndex !in queue.indices) return
+        if (restore) {
+            val restoreAction: (MediaController) -> Unit = { player ->
+                val cursor = player.currentMediaItem?.mediaId?.split('/').orEmpty()
+                val q = cursor.getOrNull(1)?.toIntOrNull()
+                val valid = cursor.firstOrNull()?.startsWith("queue-") == true &&
+                    q != null && q in queue.indices &&
+                    player.currentMediaItem?.mediaMetadata?.extras?.getString(LearningPlaybackService.WORD_ID_KEY) == queue[q].word.id &&
+                    player.playbackState != Player.STATE_ENDED
+                if (valid) {
+                    signature = cursor[0]; preview = false
+                    position(player); onPaused(!player.playWhenReady)
+                } else load(queue, engine, accent, recallMillis, queueIndex, stepIndex, play, false, profile)
+            }
+            controller?.let(restoreAction) ?: run { pending = restoreAction }
+            return
+        }
         val token = beginRequest()
         val id = "queue-$token"
         val options = StudyOptions.read(app.getSharedPreferences("playback_options", 0))
@@ -128,7 +146,10 @@ class LearningAudioBridge(
         submit(token) { player ->
             signature = id
             preview = false
-            clipFinished = if (!options.autoPlay) ({ onPaused(true) }) else null
+            clipFinished = if (!options.autoPlay) ({
+                if (queueIndex < queue.lastIndex) { nextWordAfterPause = queueIndex + 1; onPaused(true) }
+                else onFinished()
+            }) else null
             player.setMediaItems(items, start, C.TIME_UNSET)
             player.prepare()
             player.playWhenReady = play
@@ -195,6 +216,7 @@ class LearningAudioBridge(
         }
         return false
     }
+    fun takeNextWord(): Int? = nextWordAfterPause.also { nextWordAfterPause = null }
     fun pause() { pending = null; controller?.pause(); onPaused(true) }
     fun resume(): Boolean {
         if (preview) { stop(); return false }
