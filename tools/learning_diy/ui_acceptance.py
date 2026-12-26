@@ -57,7 +57,7 @@ try:
     hit(scroll_to("自定义播放、节奏与卡片")); time.sleep(.6)
     tap("卡片")
     nodes=snapshot("card-options")
-    label=next(n for n in nodes if n.get("text","").startswith("释义字号"))
+    label=next(n for n in nodes if n.get("text","").startswith("卡片字号"))
     sliders=[n for n in nodes if n.get("class")=="android.widget.SeekBar"]
     assert sliders, "Font slider missing"
     x1,y1,x2,y2=map(int,re.findall(r"\d+",sliders[0].get("bounds","")))

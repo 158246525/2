@@ -5,15 +5,14 @@ import com.wordrecall.app.playback.Accent
 /** Each URI describes a fixed voice and a fixed spelling rhythm, including cached audio. */
 data class VoiceProfile(val lowerEnglish: Boolean = false, val alternateMandarin: Boolean = false, val gapMs: Int = 340) {
     val key get() = "${if (lowerEnglish) 1 else 0}${if (alternateMandarin) 1 else 0}-$gapMs"
-    /** One approved voice per accent: American natural and British natural. */
-    fun english(accent: Accent) = if (accent == Accent.UK) 26 else 16
+    fun english(accent: Accent) = if (accent == Accent.UK) 26 else if (lowerEnglish) 3 else 16
     val mandarin get() = if (alternateMandarin) 82 else 9
     fun speaker(path: String): Int = when {
         path.startsWith("audio/zh/") -> mandarin
         path.startsWith("audio/en-uk/") -> english(Accent.UK)
         else -> english(Accent.US)
     }
-    fun useBank(path: String) = if (path.startsWith("audio/zh/")) !alternateMandarin else true
+    fun useBank(path: String) = if (path.startsWith("audio/zh/")) !alternateMandarin else speaker(path) != 3
     fun mark(path: String): String {
         val gap = if (path.endsWith("/spelling.mp3")) gapMs.coerceIn(100, 800) else 0
         return path.removeSuffix(".mp3") + "_v${speaker(path)}_g$gap.mp3"

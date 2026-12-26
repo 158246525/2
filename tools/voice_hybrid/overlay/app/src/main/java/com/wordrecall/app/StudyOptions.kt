@@ -98,7 +98,7 @@ data class StudyOptions(
                     Choices(listOf("课堂字母名", "跟随口音"), if (value.classroomLetters) "课堂字母名" else "跟随口音") {
                         change(value.copy(classroomLetters = it == "课堂字母名"))
                     }
-                    Text("课堂读法逐个读清字母名称；R 和 Z 使用英式字母名。", fontSize = 16.sp)
+                    Text("课堂读法沿用所选音色，每个字母之间多留一点时间。", fontSize = 16.sp)
                 }
                 "节奏" -> {
                     OptionSlider("词性后的停顿", value.posGap, 0..1500, "毫秒") { change(value.copy(posGap = it)) }
@@ -109,7 +109,7 @@ data class StudyOptions(
                     OptionSlider("中文发音速度", value.chineseRate, 70..130, "%") { change(value.copy(chineseRate = it)) }
                 }
                 else -> {
-                    OptionSlider("释义字号", value.fontSize, 18..28, "") { change(value.copy(fontSize = it)) }
+                    OptionSlider("卡片字号", value.fontSize, 18..28, "") { change(value.copy(fontSize = it)) }
                     OptionSlider("行间留白", value.lineSpacing, 4..20, "") { change(value.copy(lineSpacing = it)) }
                     OptionSwitch("显示音标", value.showPhonetic) { change(value.copy(showPhonetic = it)) }
                     OptionSwitch("显示中文释义", value.showMeaning) { change(value.copy(showMeaning = it)) }

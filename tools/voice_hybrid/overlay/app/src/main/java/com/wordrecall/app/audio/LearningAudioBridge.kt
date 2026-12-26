@@ -187,7 +187,8 @@ class LearningAudioBridge(
         val token = request ?: beginRequest()
         if (!isCurrent(token) || start !in plan.uris.indices) return
         val id = "essay-$token"
-        val items = plan.uris.mapIndexed { i, uri -> item("$id/$i/0/0", uri, title, StepKind.EXAMPLE) }
+        val items = plan.uris.mapIndexed { i, uri -> item("$id/$i/0/0", uri, title,
+            if (uri.pathSegments.getOrNull(1) == "zh") StepKind.TRANSLATION else StepKind.EXAMPLE) }
         submit(token) { player ->
             signature = id; preview = true; essayPosition = onSentence
             clipFinished = { onPaused(true); onClipFinished?.invoke() }

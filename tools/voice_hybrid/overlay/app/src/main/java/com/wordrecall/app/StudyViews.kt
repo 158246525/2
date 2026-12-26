@@ -58,7 +58,7 @@ internal val DailyCard.attribution get() = when {
     id.startsWith("html-") -> source
     source.startsWith("Open English") -> if (secondaryUrl != null) "英汉开放词网 · 根据词义改写" else "英语开放词网 · 自编例句"
     source.startsWith("Cambridge") -> "剑桥词典与语法指南 · 自编例句"
-    source.startsWith("Tatoeba") -> "多语例句库 · 双语例句"
+    source.startsWith("Tatoeba") -> "多语例句库 · " + source.substringAfter("·").trim()
     source.startsWith("NASA") -> "美国国家航空航天局 · 科普资料"
     source.startsWith("USGS") -> "美国地质调查局 · 科普资料"
     else -> source.substringBefore("·").replace(Regex("[a-zA-Z]+"), "").trim().takeIf { it.any { c -> c in '一'..'龥' } } ?: "原文资料"
@@ -124,7 +124,7 @@ internal fun LargeButton(title: String, modifier: Modifier = Modifier, enabled: 
 }
 
 @Composable
-internal fun Highlight(line: MarkedLine, english: Boolean) {
+internal fun Highlight(line: MarkedLine, english: Boolean, size: Int = 20, onTap: (() -> Unit)? = null) {
     Text(buildAnnotatedString {
         append(line.before)
         withStyle(SpanStyle(color = Color(0xFF5432A0), background = Color(0xFFE5DBFF), fontWeight = FontWeight.Bold)) {
@@ -132,18 +132,19 @@ internal fun Highlight(line: MarkedLine, english: Boolean) {
         }
         append(line.after)
     }, color = if (english) Ink else Color(0xFF494561),
-        fontSize = if (english) 20.sp else 18.sp, lineHeight = if (english) 28.sp else 27.sp)
+        modifier = if (onTap == null) Modifier else Modifier.fillMaxWidth().clickable(onClick = onTap).padding(vertical = 4.dp),
+        fontSize = size.sp, lineHeight = (size + 9).sp)
 }
 
 @Composable
 internal fun SentenceCard(card: DailyCard, saved: Boolean, speaking: Boolean, onStar: () -> Unit,
     onPlay: () -> Unit, onSource: () -> Unit, onNext: (() -> Unit)? = null, onOpen: (() -> Unit)? = null,
-    tint: Color = White) {
+    tint: Color = White, options: StudyOptions = StudyOptions(), onLanguage: (String) -> Unit = {}) {
     Column(Modifier.fillMaxWidth().clip(Cloud).background(tint)
         .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
         .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (onNext != null) "每日一句" else card.displayType, Modifier.weight(1f),
+            Text("每日一句", Modifier.weight(1f),
                 color = Violet, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             if (onNext != null) TextButton(onClick = onNext, contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Text("换一句", fontSize = 16.sp)
@@ -155,8 +156,9 @@ internal fun SentenceCard(card: DailyCard, saved: Boolean, speaking: Boolean, on
                     if (saved) "取消收藏" else "收藏本句", tint = if (saved) Color(0xFFAD6408) else Violet, modifier = Modifier.size(30.dp))
             }
         }
-        Highlight(card.english, true)
-        Highlight(card.chinese, false)
+        Highlight(card.english, true, options.fontSize) { onLanguage("英文") }
+        Spacer(Modifier.height((options.lineSpacing - 4).coerceAtLeast(0).dp))
+        Highlight(card.chinese, false, options.fontSize) { onLanguage("中文") }
         if (onOpen == null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(if (onNext != null) card.displayType else "句子详情", Modifier.weight(1f), color = MutedText, fontSize = 16.sp)
             TextButton(onClick = onSource, contentPadding = PaddingValues(4.dp)) { Text("查看出处", fontSize = 16.sp) }

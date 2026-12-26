@@ -101,6 +101,8 @@ def main():
     out = args.output
     (out/"data").mkdir(parents=True, exist_ok=True)
     (out/"offline_voice").mkdir(parents=True, exist_ok=True)
+    from sentences import prepare
+    prepare(entries, Path(__file__).resolve().parents[2], args.words.parent.parent, out.parent/"cmn-eng.zip", out, register, plans)
     (out/"data/words.json").write_text(json.dumps(entries, ensure_ascii=False, separators=(",",":")))
     (out/"data/grouped_meanings.json").write_text(json.dumps(manifest, ensure_ascii=False, separators=(",",":")))
     (out/"offline_voice/grouped_plans.json").write_text(json.dumps(plans, ensure_ascii=False, separators=(",",":")))

@@ -32,7 +32,7 @@ class AudioAssetCatalog(private val context: Context) {
         if (path.startsWith("silence/")) return silence(path.removePrefix("silence/").toInt())
         val fallback = localUriFor(path, profile) ?: return null
         val mode = context.getSharedPreferences("playback_options", 0).getString("delivery_mode", "offline")
-        return if (mode != "offline" && !path.startsWith("pauses/") && !path.endsWith("/spelling.mp3") && !path.contains("/sense_") && !path.contains("/pos-") && DeliveryAudioProvider.available(context))
+        return if (mode != "offline" && profile.useBank(path) && !path.startsWith("pauses/") && !path.endsWith("/spelling.mp3") && !path.contains("/sense_") && !path.contains("/pos-") && DeliveryAudioProvider.available(context))
             DeliveryAudioProvider.wrap(context, path, fallback, profile.gapMs) else fallback
     }
 
@@ -65,6 +65,20 @@ class AudioAssetCatalog(private val context: Context) {
         return relative?.takeIf { it.isNotBlank() && it != "null" && exists(it) }
     }
 
+    private val cardRoutes by lazy {
+        context.assets.open("data/card_routes.json").bufferedReader().use { JSONObject(it.readText()) }
+    }
+
+    internal fun sentence(id: String, accent: Accent, profile: VoiceProfile, language: String): EssaySpeechCatalog.Prepared {
+        val row = cardRoutes.getJSONObject(id)
+        val uris = buildList {
+            if (language != "中文") add(requireNotNull(uriFor(row.getString(if (accent == Accent.UK) "englishUk" else "english"), profile)))
+            if (language == "双语") add(silence(350))
+            if (language != "英文") add(requireNotNull(uriFor(row.getString("chinese"), profile)))
+        }
+        return EssaySpeechCatalog.Prepared(id, uris, emptyList())
+    }
+
     private val grouped by lazy {
         context.assets.open("data/grouped_meanings.json").bufferedReader().use { JSONObject(it.readText()) }
     }
@@ -93,9 +107,10 @@ class AudioAssetCatalog(private val context: Context) {
                 }
             }
         }
-        val voice = if (step.kind == StepKind.SPELLING && options.classroomLetters) Accent.UK else accent
-        val path = pathFor(word, step, voice) ?: error("此词缺少发音数据")
-        return listOf(requireNotNull(uriFor(path, profile)))
+        val playbackProfile = if (step.kind == StepKind.SPELLING && options.classroomLetters)
+            profile.copy(gapMs = (profile.gapMs + 90).coerceAtMost(800)) else profile
+        val path = pathFor(word, step, accent) ?: error("此词缺少发音数据")
+        return listOf(requireNotNull(uriFor(path, playbackProfile)))
     }
 
     fun missingCoreAssets(): Int {

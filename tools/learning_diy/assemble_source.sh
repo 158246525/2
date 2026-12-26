@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 p=Path(sys.argv[1])
 s=p.read_text().replace('applicationId = "com.wordrecall.app"', 'applicationId = "com.wordrecall.ttshybrid"')
-s=s.replace('versionCode = 1', 'versionCode = 2').replace('versionName = "0.1.0"', 'versionName = "0.2.0"')
+s=s.replace('versionCode = 1', 'versionCode = 3').replace('versionName = "0.1.0"', 'versionName = "0.3.0"')
 s=s.replace('dependencies {', 'dependencies {\n    implementation(files("libs/sherpa-onnx-2.0.4.aar"))', 1)
 p.write_text(s)
 PY

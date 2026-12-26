@@ -99,8 +99,11 @@ class DailyCardStore(context: Context) {
      * verified extended sentence bank.  A separate cursor makes "换一句" deterministic without
      * changing the rotation used by the collection pages.
      */
+    private val study = cards.groupBy { it.wordId }.mapValues { (_, values) -> values.distinctBy { it.english.normalizedText() } }
+    fun canRotate(wordId: String) = study[wordId].orEmpty().size > 1
+
     fun nextForStudy(wordId: String): DailyCard? {
-        val source = primary[wordId].orEmpty() + secondary[wordId].orEmpty()
+        val source = study[wordId].orEmpty()
         val key = "study_$wordId"
         return nextDailyCard(source, prefs.getString(key, null))?.also {
             prefs.edit().putString(key, it.id).apply()

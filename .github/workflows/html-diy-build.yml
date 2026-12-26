@@ -54,6 +54,8 @@ jobs:
           python -m pip install -q 'kokoro==0.9.4' 'misaki[en,zh]==0.9.4'
           python -m pip uninstall -y spacy-curated-transformers curated-transformers || true
           curl -fLsS --retry 3 https://raw.githubusercontent.com/skywind3000/ECDICT/39cfb9672c0906b63569e0453c2e6abfb9ab182a/ecdict.csv -o "$RUNNER_TEMP/ecdict.csv"
+          curl -fLsS --retry 3 https://www.manythings.org/anki/cmn-eng.zip -o "$RUNNER_TEMP/cmn-eng.zip"
+          python -m pip install -q opencc-python-reimplemented
           python -u tools/learning_diy/prepare_grouped.py --words "$RUNNER_TEMP/base/data/words.json" --dictionary "$RUNNER_TEMP/ecdict.csv" --output "$RUNNER_TEMP/grouped"
       - uses: actions/upload-artifact@v4
         with:
@@ -189,5 +191,5 @@ jobs:
           cd final
           sha256sum -c WordRecall.apk.sha256
           gh release create "wordrecall-diy-${{ github.run_number }}" WordRecall.apk WordRecall.apk.sha256 \
-            --target "${{ github.sha }}" --title "WordRecall 0.2 · 原版分行朗读与自定义" \
+            --target "${{ github.sha }}" --title "WordRecall 0.3 · 双语句卡与同声拼写" \
             --notes "释义按词性分组朗读；点播即时打断；设置实时生效；卡片可点读与自定义。包含完整离线词库和语音模型。"
