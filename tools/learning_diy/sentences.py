@@ -7,7 +7,7 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
-def prepare(entries, root, base, corpus, out, register_zh, plans):
+def prepare(entries, root, base, corpus, out, register_zh, plans, dictionary):
     from kokoro import KPipeline
     from prepare_cet import phonemes
     import opencc
@@ -74,6 +74,46 @@ def prepare(entries, root, base, corpus, out, register_zh, plans):
                 englishLicense="CC BY 2.0 FR",mandarinLicense="CC BY 2.0 FR")
             additions.append(card)
             add(card)
+    # WikiMatrix contains aligned Wikipedia sentences. Require the target spelling, an exact
+    # Chinese gloss, normal sentence punctuation and one-to-one alignment before accepting a row.
+    wiki_zip = corpus.with_name("wiki-en-zh.zip")
+    with zipfile.ZipFile(wiki_zip) as archive:
+        en_file = next(p for p in archive.namelist() if p.endswith(".en"))
+        zh_file = next(p for p in archive.namelist() if p.endswith(".zh"))
+        with archive.open(en_file) as english, archive.open(zh_file) as chinese:
+            for index, pair in enumerate(zip(english, chinese), 1):
+                en, zh = (line.decode("utf-8").strip() for line in pair)
+                if not 20 <= len(en) <= 160 or not 5 <= len(zh) <= 85: continue
+                if en[-1] not in ".?!" or zh[-1] not in "。？！?!": continue
+                if any(mark in en+zh for mark in ("[", "<", "http", "**", "↑")): continue
+                if zh.count("。") > 1 or len(re.findall(r"[A-Za-z]",zh)) > 10: continue
+                zh = simplified.convert(zh)
+                for hit in re.finditer(r"(?<![a-zA-Z'-])[a-zA-Z]+(?:[-'][a-zA-Z]+)*(?![a-zA-Z'-])",en):
+                    key = hit.group().lower()
+                    if key not in words: continue
+                    ident = words[key]["id"]
+                    if len(bank[ident]) >= 2 or en.casefold() in seen[ident]: continue
+                    term = next((s for s in glosses[key] if s in zh and len(s) > 1),None)
+                    if not term: continue
+                    i = zh.index(term)
+                    card = dict(id=f"wiki-{ident}-{index}",wordId=ident,category="新知",
+                        english=en[:hit.start()]+"**"+hit.group()+"**"+en[hit.end():],
+                        chinese=zh[:i]+"**"+term+"**"+zh[i+len(term):],
+                        source=f"维基百科双语语料 · 第一版，第 {index} 行（中文转为简体）",
+                        url="https://opus.nlpl.eu/datasets/WikiMatrix")
+                    additions.append(card)
+                    add(card)
+    contextual = [len(bank[w["id"]]) for w in entries]
+    from lexical_cards import cards
+    for word in entries:
+        key, ident = word["word"].lower(),word["id"]
+        if len(bank[ident]) < 2:
+            for card in cards(word,dictionary.get(key,{}),glosses[key]):
+                if card["english"].replace("**","").casefold() in seen[ident]: continue
+                additions.append(card)
+                add(card)
+                if len(bank[ident]) >= 2: break
+        assert len(bank[ident])>=2, ident
     manifest = json.loads((base/"audio_manifest.json").read_text())
     by_id = {i["wordId"]:i for i in manifest["items"]}
     for word in entries:
@@ -90,6 +130,7 @@ def prepare(entries, root, base, corpus, out, register_zh, plans):
     write("audio_manifest.json",manifest)
     counts = [len(bank[w["id"]]) for w in entries]
     stats=dict(words=len(counts),withSentence=sum(n>0 for n in counts),withRotation=sum(n>1 for n in counts),
-               attributedAdditions=len(additions),audioCards=len(routes))
+               contextualWords=sum(n>0 for n in contextual),contextualRotation=sum(n>1 for n in contextual),
+               lexicalCards=sum(c["id"].startswith("fact-") for c in additions),attributedAdditions=len(additions),audioCards=len(routes))
     write("data/sentence_coverage.json",stats)
     print("Sentence coverage",stats,flush=True)

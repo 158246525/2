@@ -34,7 +34,7 @@ jobs:
           path: ${{ runner.temp }}/code/app/build/test-results/
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -55,7 +55,9 @@ jobs:
           python -m pip uninstall -y spacy-curated-transformers curated-transformers || true
           curl -fLsS --retry 3 https://raw.githubusercontent.com/skywind3000/ECDICT/39cfb9672c0906b63569e0453c2e6abfb9ab182a/ecdict.csv -o "$RUNNER_TEMP/ecdict.csv"
           curl -fLsS --retry 3 https://www.manythings.org/anki/cmn-eng.zip -o "$RUNNER_TEMP/cmn-eng.zip"
-          python -m pip install -q opencc-python-reimplemented
+          curl -fLsS --retry 3 https://object.pouta.csc.fi/OPUS-WikiMatrix/v1/moses/en-zh.txt.zip -o "$RUNNER_TEMP/wiki-en-zh.zip"
+          python -m pip install -q opencc-python-reimplemented nltk
+          python -m nltk.downloader -q wordnet omw-1.4
           python -u tools/learning_diy/prepare_grouped.py --words "$RUNNER_TEMP/base/data/words.json" --dictionary "$RUNNER_TEMP/ecdict.csv" --output "$RUNNER_TEMP/grouped"
       - uses: actions/upload-artifact@v4
         with:
@@ -109,6 +111,8 @@ jobs:
                       dest.write_bytes(z.read(item))
           PY
           cp -a "$RUNNER_TEMP/grouped/." "$RUNNER_TEMP/app/app/src/main/assets/"
+          python3 -m pip install -q sherpa-onnx numpy
+          python3 tools/learning_diy/voice_samples.py "$RUNNER_TEMP/app/app/src/main/assets" "$RUNNER_TEMP/final"
           gradle --no-daemon -p "$RUNNER_TEMP/app" testDebugUnitTest assembleDebug
           mkdir -p "$RUNNER_TEMP/final"
           cp "$RUNNER_TEMP/app/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/final/WordRecall.apk"
@@ -190,6 +194,6 @@ jobs:
           set -euo pipefail
           cd final
           sha256sum -c WordRecall.apk.sha256
-          gh release create "wordrecall-diy-${{ github.run_number }}" WordRecall.apk WordRecall.apk.sha256 \
+          gh release create "wordrecall-diy-${{ github.run_number }}" WordRecall.apk WordRecall.apk.sha256 US-warm.wav US-natural.wav UK-natural.wav \
             --target "${{ github.sha }}" --title "WordRecall 0.3 · 双语句卡与同声拼写" \
             --notes "释义按词性分组朗读；点播即时打断；设置实时生效；卡片可点读与自定义。包含完整离线词库和语音模型。"

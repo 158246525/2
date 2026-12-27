@@ -127,7 +127,7 @@ private fun LearningApp(words: List<WordEntry>) {
     var restoreAttempted by remember { mutableStateOf(false) }
     var mastered by remember { mutableStateOf(progressStore.masteredIds()) }
     var exposed by remember { mutableStateOf(progressStore.exposedIds()) }
-    val dailyStore = remember(context) { DailyCardStore(context) }
+    val dailyStore = remember(context) { DailyCardStore(context, words) }
     val allDailyCards = dailyStore.cards
     var favorites by remember { mutableStateOf(progressStore.dailyFavoriteIds()) }
     var daily by remember { mutableStateOf<DailyCard?>(null) }
@@ -388,7 +388,6 @@ private fun LearningApp(words: List<WordEntry>) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) { if (current == null) {
                         Text("开始学习", color = BodyText, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                        Text("让重复有节奏，让记忆真正留下。", color = Muted, fontSize = 16.sp)
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("本次学习", color = BodyText, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)

@@ -33,7 +33,8 @@ internal fun nextDailyCard(cards: List<DailyCard>, lastId: String?): DailyCard? 
     return cards[(cards.indexOfFirst { it.id == lastId } + 1) % cards.size]
 }
 
-class DailyCardStore(context: Context) {
+class DailyCardStore(context: Context, words: List<WordEntry>) {
+    private val spelling = words.associate { it.id to it.word }
     private val prefs = context.getSharedPreferences("daily_card_rotation_v1", Context.MODE_PRIVATE)
     private val original: List<DailyCard> = java.util.zip.GZIPInputStream(
         context.assets.open("data/original_daily.dat")
@@ -65,7 +66,7 @@ class DailyCardStore(context: Context) {
                 val en = MarkedLine.parse(row.optString("english")) ?: continue
                 val zh = MarkedLine.parse(row.optString("chinese")) ?: continue
                 if (id.isBlank() || wordId.isBlank() || source.isBlank() || category !in categories) continue
-                if (en.focus.lowercase().replace(Regex("[^a-z0-9]+"), "-") != wordId) continue
+                if (!en.focus.equals(spelling[wordId], ignoreCase = true)) continue
                 if (en.before.lastOrNull()?.isLetterOrDigit() == true || en.after.firstOrNull()?.isLetterOrDigit() == true) continue
                 if (!runCatching { URI(url).run { scheme == "https" && !host.isNullOrBlank() && userInfo == null } }.getOrDefault(false)) continue
                 val isTatoeba = source.startsWith("Tatoeba · ")

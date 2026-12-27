@@ -61,6 +61,7 @@ internal val DailyCard.attribution get() = when {
     source.startsWith("Tatoeba") -> "多语例句库 · " + source.substringAfter("·").trim()
     source.startsWith("NASA") -> "美国国家航空航天局 · 科普资料"
     source.startsWith("USGS") -> "美国地质调查局 · 科普资料"
+    source.firstOrNull()?.let { it in '一'..'龥' } == true -> source
     else -> source.substringBefore("·").replace(Regex("[a-zA-Z]+"), "").trim().takeIf { it.any { c -> c in '一'..'龥' } } ?: "原文资料"
 }
 

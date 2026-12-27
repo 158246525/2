@@ -60,10 +60,10 @@ def main():
     with args.dictionary.open(encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream):
             key = unicodedata.normalize("NFKC", row.get("word","")).casefold()
-            if key and key not in dictionary: dictionary[key] = row.get("translation","")
+            if key and key not in dictionary: dictionary[key] = {k:row.get(k,"") for k in ("translation","bnc","frq","exchange")}
     corrected = 0
     for word in entries:
-        source = dictionary.get(unicodedata.normalize("NFKC", word["word"]).casefold(),"")
+        source = dictionary.get(unicodedata.normalize("NFKC", word["word"]).casefold(),{}).get("translation","")
         source = source.replace("\\n", "\n").replace("\\r", "\r")
         definitions = []
         for line in source.splitlines():
@@ -102,7 +102,7 @@ def main():
     (out/"data").mkdir(parents=True, exist_ok=True)
     (out/"offline_voice").mkdir(parents=True, exist_ok=True)
     from sentences import prepare
-    prepare(entries, Path(__file__).resolve().parents[2], args.words.parent.parent, out.parent/"cmn-eng.zip", out, register, plans)
+    prepare(entries, Path(__file__).resolve().parents[2], args.words.parent.parent, out.parent/"cmn-eng.zip", out, register, plans, dictionary)
     (out/"data/words.json").write_text(json.dumps(entries, ensure_ascii=False, separators=(",",":")))
     (out/"data/grouped_meanings.json").write_text(json.dumps(manifest, ensure_ascii=False, separators=(",",":")))
     (out/"offline_voice/grouped_plans.json").write_text(json.dumps(plans, ensure_ascii=False, separators=(",",":")))
