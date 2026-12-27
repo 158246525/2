@@ -57,7 +57,7 @@ jobs:
           curl -fLsS --retry 3 https://raw.githubusercontent.com/skywind3000/ECDICT/39cfb9672c0906b63569e0453c2e6abfb9ab182a/ecdict.csv -o "$RUNNER_TEMP/ecdict.csv"
           curl -fLsS --retry 3 https://www.manythings.org/anki/cmn-eng.zip -o "$RUNNER_TEMP/cmn-eng.zip"
           curl -fLsS --retry 3 https://object.pouta.csc.fi/OPUS-WikiMatrix/v1/moses/en-zh.txt.zip -o "$RUNNER_TEMP/wiki-en-zh.zip"
-          python -m pip install -q opencc-python-reimplemented nltk
+          python -m pip install -q opencc-python-reimplemented nltk==3.9.1
           python -m nltk.downloader -q wordnet omw-1.4
           python -u tools/learning_diy/prepare_grouped.py --words "$RUNNER_TEMP/base/data/words.json" --dictionary "$RUNNER_TEMP/ecdict.csv" --output "$RUNNER_TEMP/grouped"
       - uses: actions/upload-artifact@v4
