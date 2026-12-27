@@ -1,0 +1,78 @@
+name: Verify signed WordRecall 0.3 package
+on:
+  push:
+    branches: [wordrecall-html-diy]
+    paths: [".github/workflows/recheck-packaged.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 35
+            sdk: '35'
+            variant: default
+          - api: 37
+            sdk: '37.0'
+            variant: google_apis
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check that tested application sources match the signed artifact
+        run: git diff --exit-code 682379389be50fd9dba126cadb8bbec2cd232348 HEAD -- app tools/voice_hybrid tools/cet_full tools/learning_diy ':!tools/learning_diy/ui_acceptance.py' 
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools emulator cmdline-tools;latest'
+      - run: sdkmanager --install 'system-images;android-${{ matrix.sdk }};${{ matrix.variant }};x86_64'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52066465762
+          github-token: ${{ github.token }}
+          name: WordRecall-diy-apk
+          path: ${{ runner.temp }}/final
+      - name: Offline playback and immediate controls
+        env:
+          WORDRECALL_API: ${{ matrix.api }}
+          WORDRECALL_SDK: ${{ matrix.sdk }}
+          WORDRECALL_VARIANT: ${{ matrix.variant }}
+          WORDRECALL_DIY_TEST: '1'
+        run: |
+          cd "$RUNNER_TEMP/final"
+          sha256sum -c WordRecall.apk.sha256
+          cd "$GITHUB_WORKSPACE"
+          bash tools/cet_full/android_acceptance.sh "$RUNNER_TEMP/final/WordRecall.apk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diy-android-${{ matrix.api }}
+          path: ${{ runner.temp }}/diy-evidence/
+  publish:
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52066465762
+          github-token: ${{ github.token }}
+          name: WordRecall-diy-apk
+          path: final
+      - name: Publish verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd final
+          sha256sum -c WordRecall.apk.sha256
+          gh release create "wordrecall-0.3.0-verified" WordRecall.apk WordRecall.apk.sha256 US-warm.wav US-natural.wav UK-natural.wav \
+            --target "682379389be50fd9dba126cadb8bbec2cd232348" --title "WordRecall 0.3 · 双语句卡与同声拼写" \
+            --notes "释义按词性分组朗读；点播即时打断；设置实时生效；卡片可点读与自定义。包含完整离线词库和语音模型。"

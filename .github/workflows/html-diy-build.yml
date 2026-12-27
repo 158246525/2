@@ -2,6 +2,7 @@ name: HTML learning rules and complete APK
 on:
   push:
     branches: [wordrecall-html-diy]
+    paths-ignore: [".github/workflows/recheck-packaged.yml"]
 permissions:
   contents: read
   actions: read
