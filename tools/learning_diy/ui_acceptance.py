@@ -38,7 +38,17 @@ def scroll_to(text):
         except AssertionError: adb("shell","input","swipe","900","1500","900","600","300")
     raise AssertionError("Control not found after scrolling: "+text)
 try:
-    nodes=snapshot("learning-card")
+    adb("shell","input","keyevent","KEYCODE_WAKEUP")
+    adb("shell","wm","dismiss-keyguard")
+    adb("shell","am","start","-W","-n",pkg+"/com.wordrecall.app.MainActivity")
+    for attempt in range(12):
+        nodes=snapshot("learning-card")
+        if any(n.get("content-desc")=="点读单词" for n in nodes): break
+        start=next((n for n in nodes if n.get("content-desc")=="开始本轮单词学习"),None)
+        if start is not None: hit(start)
+        else: adb("shell","input","swipe","870","650","870","1470","300")
+        time.sleep(1)
+
     word=find("点读单词",nodes)
     spell=find("拼写",nodes)
     wx,wy=bounds(word); sx,sy=bounds(spell)
