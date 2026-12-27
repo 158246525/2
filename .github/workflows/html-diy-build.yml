@@ -53,6 +53,7 @@ jobs:
           sudo apt-get -qq install -y espeak-ng
           python -m pip install -q 'kokoro==0.9.4' 'misaki[en,zh]==0.9.4'
           python -m pip uninstall -y spacy-curated-transformers curated-transformers || true
+          python -m pip install --retries 4 https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
           curl -fLsS --retry 3 https://raw.githubusercontent.com/skywind3000/ECDICT/39cfb9672c0906b63569e0453c2e6abfb9ab182a/ecdict.csv -o "$RUNNER_TEMP/ecdict.csv"
           curl -fLsS --retry 3 https://www.manythings.org/anki/cmn-eng.zip -o "$RUNNER_TEMP/cmn-eng.zip"
           curl -fLsS --retry 3 https://object.pouta.csc.fi/OPUS-WikiMatrix/v1/moses/en-zh.txt.zip -o "$RUNNER_TEMP/wiki-en-zh.zip"
