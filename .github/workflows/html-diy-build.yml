@@ -112,6 +112,8 @@ jobs:
                       dest.write_bytes(z.read(item))
           PY
           cp -a "$RUNNER_TEMP/grouped/." "$RUNNER_TEMP/app/app/src/main/assets/"
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y ffmpeg
           python3 -m pip install -q sherpa-onnx numpy
           python3 tools/learning_diy/voice_samples.py "$RUNNER_TEMP/app/app/src/main/assets" "$RUNNER_TEMP/final"
           gradle --no-daemon -p "$RUNNER_TEMP/app" testDebugUnitTest assembleDebug
